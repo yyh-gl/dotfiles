@@ -78,7 +78,7 @@ Pi自体はホストに直接インストールせず、常にDocker Sandbox（`
 
 mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
 
-mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
+Pi内でのコピー操作（`wl-copy`相当）は、`sbx`自体が用意しているクリップボード連携シム（`sbx-clipboard-write`）経由で、既定では無効になっている。Piが出す「`wl-clipboard`をinstallしろ」というエラーは、この無効化によるエラーをPiが正しく拾えず出している的外れな案内で、`wl-clipboard`のapt installやネットワーク許可では解決しない。有効化（`sbx settings set clipboard.textCopy true`）は`pi.nix`の`home.activation.sbxClipboard`で自動実行している（`sbx`はHomebrew caskで入るためPATHを明示している）。
 
 ### 1Password Secrets Management
 
