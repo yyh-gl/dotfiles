@@ -78,6 +78,8 @@ Pi自体はホストに直接インストールせず、常にDocker Sandbox（`
 
 mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
 
+mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
+
 ### 1Password Secrets Management
 
 機密ファイルは`op inject`で1Passwordから展開する。`make nix-apply-hobby/work`実行時に自動適用される。
