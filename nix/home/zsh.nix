@@ -160,14 +160,16 @@ in {
       # sandboxは明示的に`sbx rm pi`するまで永続するので、初回だけ`sbx run`で作成・ログインし、
       # 以降は`sbx exec`で中のpiコマンドを呼ぶ（認証情報の設定はbin/manual.sh参照）。
       # OpenRouter経由で使うため、pi/sbx-mixins/openrouterをmixinとして重ね、
-      # デフォルトモデルを常に付与する（別モデルを使いたいときは起動後に/modelで切り替える）
+      # デフォルトモデルを常に付与する（別モデルを使いたいときは起動後に/modelで切り替える）。
+      # --nameを指定しない場合の既定名は<agent>-<作業ディレクトリ名>になるため、
+      # どのディレクトリから呼んでもサンドボックス名が"pi"で固定されるよう明示する
       pi() {
         local defaultModel="openrouter/~openai/gpt-sol-latest"
         if sbx ls 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx pi; then
           sbx exec pi -- pi --model "$defaultModel" "$@"
         else
           echo "pi sandbox not found; creating it (first run only)..." >&2
-          sbx run --kit "docker.io/sbx/pi-kit:latest" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" pi
+          sbx run --name pi --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest
         fi
       }
 
