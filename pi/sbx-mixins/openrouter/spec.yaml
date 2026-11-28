@@ -1,4 +1,6 @@
+schemaVersion: "2"
 kind: mixin
+name: openrouter
 requires:
   agent: pi
 permissions:
@@ -10,7 +12,7 @@ credentials:
     apiKey:
       name: OPENROUTER_API_KEY
       proxyManaged: true
-    inject:
-      domain: openrouter.ai
-      header: Authorization
-      format: 'Bearer %s'
+      inject:
+        - domain: openrouter.ai
+          header: Authorization
+          format: 'Bearer %s'
