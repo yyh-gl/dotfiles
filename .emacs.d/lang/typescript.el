@@ -6,7 +6,7 @@
 ;; Tree-sitter grammars (typescript / tsx) are provided declaratively via Nix
 ;; and symlinked into ~/.emacs.d/tree-sitter/ (see nix/home/emacs.nix).
 
-;; .ts -> typescript-ts-mode, .tsx/.jsx -> tsx-ts-mode (both built-in)
+;; typescript-ts-mode / tsx-ts-mode are built-in
 (use-package typescript-ts-mode
   :ensure nil
   :mode (("\\.ts\\'"  . typescript-ts-mode)

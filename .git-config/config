@@ -30,13 +30,11 @@
   navigate = true
   side-by-side = true
 
-# pushだけSSHに振り替える
 # HTTPSのままだと、sandbox内のgitがcredential helper（gh auth git-credential）経由で
 # ghのトークンを借りてpushできてしまう（トークンはキーチェーンにあり、hosts.ymlのdenyでは守れない）
 [url "git@github.com:"]
   pushInsteadOf = https://github.com/
 
-# modeごとにインポートする設定を分ける
 [include]
   path = ~/.config/git/signing
   # emailといったmodeごとの上書き用設定（Nixでは管理しない）

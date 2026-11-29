@@ -4,7 +4,7 @@
 
 zmodload zsh/datetime
 
-# YYYY-MM-DDをその日の正午のepoch秒にしてREPLYに入れる（夏時間などで日数がずれないよう正午を使う）
+# 夏時間などで日数がずれないよう正午のepoch秒をREPLYに入れる
 _celebrate_day_epoch() {
   strftime -s REPLY -r '%Y-%m-%d %H:%M:%S' "$1 12:00:00"
 }
@@ -27,7 +27,6 @@ celebrate_anniversary() {
   printf -v date_str '%04d-%02d-%02d' $year $month $day
   _celebrate_day_epoch $date_str;              anniversary_sec=$REPLY
 
-  # 今年の記念日が過去なら来年にして、epoch秒をREPLYに入れる
   local -i target_month
   for target_month in $half_month $month; do
     printf -v date_str '%04d-%02d-%02d' $current_year $target_month $day

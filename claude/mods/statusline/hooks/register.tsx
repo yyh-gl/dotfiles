@@ -11,7 +11,6 @@ const GREEN = 'green'
 const YELLOW = 'yellow'
 const CYAN = 'cyan'
 
-// 使用率に応じた色を返す（<70%緑 / 70-89%黄 / >=90%赤）
 const rateColor = (percent: number) => {
   const v = Math.round(percent)
 
@@ -20,14 +19,12 @@ const rateColor = (percent: number) => {
 
 const pad2 = (n: number) => String(n).padStart(2, '0')
 
-// ISO 8601 -> HH:MM
 const fmtTime = (iso: string) => {
   const d = new Date(iso)
 
   return Number.isNaN(d.getTime()) ? '' : `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
 }
 
-// ISO 8601 -> M/D HH:MM（先頭ゼロなし）
 const fmtDateTime = (iso: string) => {
   const d = new Date(iso)
 
@@ -166,7 +163,6 @@ export const register: Register = on => {
       ),
     ]
 
-    // 空のセグメントを除いて「 | 」（dim）で連結する
     const joinRow = (key: string, segments: unknown[]) => {
       const present = segments.filter(Boolean)
 

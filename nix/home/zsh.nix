@@ -1,9 +1,7 @@
 { mode, lib, pkgs, config, ... }:
 let
   # starship init zshの出力をビルド時に生成する（起動のたびに実行するとfork分だけ遅くなる）。
-  # 次の2点だけ置き換える。
-  # - RPROMPT: right_formatを使っていないのに、毎プロンプトstarshipが起動されるのを避ける
-  # - PROMPT2: `starship prompt --continuation`の出力（デフォルト値）を静的にする
+  # RPROMPT・PROMPT2も、right_formatを使っていないのに毎プロンプトstarshipが起動されるのを避けるため静的化する
   starshipInit = pkgs.runCommand "starship-init.zsh" { nativeBuildInputs = [ pkgs.starship ]; } ''
     export HOME=$TMPDIR
     starship init zsh --print-full-init | grep -v -e '^RPROMPT=' -e '^PROMPT2=' > $out
@@ -63,10 +61,8 @@ in {
     '';
 
     initContent = ''
-      # Prompt
       source ${starshipInit}
 
-      # PATH
       export LANG=ja_JP.UTF-8
       export EDITOR=emacs VISUAL=emacs
 
@@ -78,7 +74,6 @@ in {
       fi
       typeset -U path cdpath fpath manpath
 
-      # Environment variables
       ${lib.optionalString (mode == "hobby") ''
       # sandbox内から書き換えられても任意コードが動かないよう、sourceせずKEY=VALUEの行だけを読む
       local _dotenv="$HOME/workspaces/github.com/yyh-gl/dotfiles/.env" _k _v
@@ -95,23 +90,19 @@ in {
       # このリポジトリに載せたくない機械固有の設定（個人的なパスのエイリアスなど）
       [[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
 
-      # Completion
       zmodload zsh/complist
       zstyle ':completion:*' menu select
       zstyle ':completion:*' list-colors ''${(s.:.)LS_COLORS}
       zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 
-      # cd → ls
       cdls() { \cd "$@" && ls -GF }
 
-      # Git
       gico() {
         local branch
         branch=$(git branch --format='%(refname:short) %(contents:subject)' | fzf +m | awk '{print $1}')
         [[ -n "$branch" ]] && git checkout "$branch"
       }
 
-      # 作業ツリーに変更があるファイル（未ステージ・未追跡）をfzfで選んでaddする。ctrl-dでdiffを見る
       giad() {
         local input key
         local -a addfiles
@@ -156,19 +147,16 @@ in {
         git reset HEAD~
       }
 
-      # Piはホストに直接インストールせず、常にDocker Sandbox内のpiを使う。
       # sandboxは明示的に`sbx rm`するまで永続するので、ディレクトリごとに初回だけ`sbx run`で作成・ログインし、
       # 以降は`sbx exec`で中のpiコマンドを呼ぶ（認証情報の設定はbin/manual.sh参照）。
-      # OpenRouter経由で使うため、pi/sbx-mixins/openrouterをmixinとして重ね、
-      # デフォルトモデルを常に付与する（別モデルを使いたいときは起動後に/modelで切り替える）。
+      # デフォルトモデルを常に付与するのは、OpenRouter経由で使うため
+      # （別モデルを使いたいときは起動後に/modelで切り替える）。
       # sbxはsandbox作成時のカレントディレクトリをその作業領域として固定マウントし、
-      # 別ディレクトリから`sbx run --name`で同名に再アタッチしても最初のマウントのまま動く。
-      # そのため名前を"pi"に固定せず、カレントディレクトリから算出したサンドボックス名を使う
+      # 別ディレクトリから`sbx run --name`で同名に再アタッチしても最初のマウントのまま動くため、
+      # 名前を"pi"に固定せず、カレントディレクトリから算出したサンドボックス名を使う
       # （ディレクトリごとに別コンテナ・別マウントになる）。
-      # 初回の`sbx run`にも`--`以降で`--model`を渡し、Piの起動時プロバイダ自動解決に入らせない
-      # （`--model`無しで起動すると、Piがプロバイダ自動解決に入りAnthropicのログインを求めてくることがある。
-      # `sbx run [flags] [AGENT|SANDBOX_KIT] [PATH...] [-- AGENT_ARGS...]`という構文で、
-      # `--`以降の引数はpiにそのまま渡る）。
+      # 初回の`sbx run`にも`--`以降で`--model`を渡すのは、Piの起動時プロバイダ自動解決に入らせないため
+      # （`--model`無しで起動すると、Piがプロバイダ自動解決に入りAnthropicのログインを求めてくることがある）。
       # Nixの複数行文字列中で波括弧付きの変数展開（$の直後に波括弧）を書くとNix側の展開として
       # 解釈されてしまうため、ここでは波括弧を使わず`-`で変数名の終端を示す形にしている
       pi() {

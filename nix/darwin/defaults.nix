@@ -42,12 +42,10 @@
     controlcenter = {
       Bluetooth = true;
       Sound = true;
-      # [Menu bar] バッテリー残量をパーセントで表示
       BatteryShowPercentage = true;
     };
 
-    # 入力ソース。旧.defaults/com.apple.HIToolbox.plistのうち意図した設定だけを移したもの
-    # （AppleInputSourceHistory・AppleInputSourceUpdateTimeは使うたびに変わる状態なので含めない）
+    # AppleInputSourceHistory・AppleInputSourceUpdateTimeは使うたびに値が変わるため含めない
     CustomUserPreferences."com.apple.HIToolbox" = {
       AppleCurrentKeyboardLayoutInputSourceID = "com.apple.keylayout.ABC";
       AppleDictationAutoEnable = 0;
@@ -101,7 +99,7 @@
       "$HOTKEY_PLIST" 2>/dev/null || true
     USER_EOF
 
-    # [Battery] AC電源時、ディスプレイオフ後もスリープさせない（-cでAC電源のみ。power.sleep.computerはバッテリー時も変わるため使わない）
+    # -cはAC電源時のみ適用（power.sleep.computerはバッテリー時にも効くため使わない）
     pmset -c sleep 0
   '';
 }

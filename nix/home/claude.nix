@@ -13,7 +13,6 @@ in {
   };
   home.file.".claude/hooks".source = "${dotfiles}/claude/hooks";
 
-  # `hunk skill path`が返すSKILL.mdのあるディレクトリを~/.claude/skills/hunk-reviewへコピーする（applyのたびに上書き）
   # Homebrewのアップグレードに追従させるため、パスは固定せず毎回`hunk skill path`で解決する
   home.activation.claudeHunkSkill = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
     # sudo経由のapplyではPATHにHomebrewが含まれず、hunkが見つからないため先頭に足す
@@ -30,7 +29,6 @@ in {
     fi
   '';
 
-  # claude/mods/*の各modを~/.claude/mods/<名前>へ実ファイルとしてコピーする（applyのたびに上書き）
   # nix storeへのsymlinkだと、engineが「Path escapes plugin directory」で拒否するためsymlinkは使えない。
   # engineが読み込みのたびに.claude-plugin/types/を書き込むため、コピー後にu+wを付与する。
   # ~/.claude/mods全体は消さないので、手動で置いたmodは残る

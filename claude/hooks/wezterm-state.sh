@@ -1,14 +1,8 @@
 #!/bin/bash
-# Claude CodeのhookイベントからWezTermタブの状態表示を更新する。
-# OSC 1337 SetUserVarでペインのuser var "claude_state" を書き換え、
-# wezterm.luaのformat-tab-titleがそれを読んでアイコン・背景色を切り替える。
-#
-# usage: bash wezterm-state.sh <waiting|done|none> [--force]
-#
 # 注意:
-#   - stdoutには何も書かない（PermissionRequest/UserPromptSubmit/SessionStartは
+#   - stdoutには何も書かない（PermissionRequest/UserPromptSubmit/SessionStartが
 #     stdoutをJSON判定やコンテキスト追加として解釈するため）
-#   - 常にexit 0。tty書き込み失敗・jq不在などでClaude Code本体を止めない
+#   - 常にexit 0にする（tty書き込み失敗・jq不在でClaude Code本体を止めないため）
 
 exec >/dev/null
 
@@ -23,7 +17,7 @@ case "$STATE" in
   *) exit 0 ;;
 esac
 
-# stdin JSON読み取り（対話端末からの手動実行では空JSON扱いにしてブロックを避ける）
+# 対話端末からの手動実行では標準入力待ちでブロックしないため
 if [ -t 0 ]; then
   INPUT='{}'
 else

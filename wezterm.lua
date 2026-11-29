@@ -38,13 +38,8 @@ config.use_fancy_tab_bar = false
 config.show_new_tab_button_in_tab_bar = false
 config.tab_max_width = 60
 
--- Claude Code hook（claude/hooks/wezterm-state.sh）がOSC 1337 SetUserVarで
--- ペインのuser var "claude_state" に waiting/done/none を書く。
--- タブ内の全ペインを見て、waiting > done の優先度で1つに集約する。
---
--- pill本体の色（background）でClaude状態とアクティブ/非アクティブの両方を表す（色のみ、マーカーや下線は使わない）。
--- アクティブなタブ（今見ているタブ）は鮮やかな状態色、非アクティブなタブはグレー寄りにくすませた状態色にする。
--- 「今アクティブなタブか」は彩度の差で見分ける。
+-- Claude Code hook（claude/hooks/wezterm-state.sh）がOSC 1337 SetUserVarでペインのuser var
+-- "claude_state"に書く値を読む。状態はbackgroundの色だけで表し、マーカーや下線は使わない
 local CLAUDE_STATE_STYLE = {
 	waiting = { icon = wezterm.nerdfonts.md_bell_ring, background = "#E8A94A", muted_background = "#6D604D" },
 	done = { icon = wezterm.nerdfonts.md_check_circle, background = "#7DB87D", muted_background = "#576357" },
@@ -182,7 +177,6 @@ local function get_columns(tab)
 	return columns
 end
 
--- タブ内の全カラムの幅を均一にする。
 -- AdjustPaneSizeは「アクティブペインから分割木を遡って最初に見つかる横分割の境界」を
 -- Left/Rightの方向へ動かす仕様（mux/src/tab.rs adjust_pane_size）。どの境界が動くかは
 -- 木の形に依存するため、境界ごとに左右どちらのカラムから動かすかを試しつつ、
@@ -242,13 +236,11 @@ local function balance_pane_widths(window)
 			return
 		end
 
-		-- 目標位置からずれている最初の境界を1つ調整し、反映後に次のstepで再計測する
 		for i = 1, n - 1 do
 			local desired = left0 + i * target + (i - 1)
 			local actual = columns[i].left + columns[i].width
 			local delta = desired - actual
 			if delta ~= 0 and tried[i] < 4 then
-				-- 偶数回目は左カラム、奇数回目は右カラムのペインを基準に動かす
 				local p = (tried[i] % 2 == 0) and columns[i].pane or columns[i + 1].pane
 				tried[i] = tried[i] + 1
 				moved = true
@@ -269,7 +261,6 @@ local function balance_pane_widths(window)
 	step()
 end
 
--- ペインが閉じられるのを待ってから幅を均等化する。
 -- クローズは確認ダイアログを挟みmuxへの反映タイミングが読めないため、
 -- 呼び出し時点のペイン数を記録し、減少を検知するまでポーリングする
 -- （キャンセル時は最大約10秒で自然終了）。
@@ -329,7 +320,6 @@ config.keys = {
 ---------------------------------
 -- work
 ---------------------------------
--- workモードだけ配置されるwork.lua（リポジトリのwezterm-work.lua）で設定を追加する。
 -- 構文エラーなどを握りつぶさないよう、pcall(require, ...)ではなく存在確認してからdofileする
 local work_config = wezterm.config_dir .. "/work.lua"
 local work_file = io.open(work_config, "r")

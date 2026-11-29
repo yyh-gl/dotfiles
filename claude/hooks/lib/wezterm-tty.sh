@@ -1,8 +1,6 @@
 #!/bin/bash
-# WezTermの通知・状態hookが共有するttyヘルパー。
 # hookはClaude Code本体のサブプロセスとして起動されておりcontrolling ttyを持たないため、
 # /dev/ttyへの書き込みはENXIO(Device not configured)で失敗する。
-# 親プロセスを遡って実際にttyを持つプロセスを探し、そのttyデバイスファイルへ直接書き込む。
 find_tty() {
   local pid="$1"
   while [ -n "$pid" ] && [ "$pid" -gt 1 ] 2>/dev/null; do

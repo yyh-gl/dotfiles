@@ -42,22 +42,17 @@ in {
 
   # Import SSH private keys from 1Password so they can be referenced locally
   # (e.g. as an IdentityFile / git commit signingkey) without hitting 1Password
-  # on every use. 1Password items needed (vault: PC):
-  #   - "GitHub" : SSH Key (GitHub authentication only; commit signing uses "GitHub Signing" below)
-  #                private key field id is "private_key" (label is Japanese: "秘密鍵")
+  # on every use.
   home.activation.sshKeysImport = lib.hm.dag.entryAfter [ "writeBoundary" "sshSetup" ] ''
     ${opHelpers}
     op_read "op://PC/GitHub/private_key?ssh-format=openssh" "${hd}/.ssh/keys/github_yyh-gl"
   '';
 
-  # Import the commit-signing-only SSH private key from 1Password. It lives outside
-  # ~/.ssh so that the Claude Code sandbox (which denies ~/.ssh/keys) can read it for
-  # `git commit`. The key is registered on GitHub as a *Signing Key* only, so a leak
-  # cannot be used to authenticate or push. 1Password is the source of truth; the
-  # local file is a derived copy overwritten on every apply.
-  # 1Password items needed (vault: PC):
-  #   - "GitHub Signing" : SSH Key (commit signing only)
-  #                        private key field id is "private_key"
+  # The commit-signing-only SSH private key lives outside ~/.ssh so that the Claude
+  # Code sandbox (which denies ~/.ssh/keys) can read it for `git commit`. The key is
+  # registered on GitHub as a *Signing Key* only, so a leak cannot be used to
+  # authenticate or push. 1Password is the source of truth; the local file is a
+  # derived copy overwritten on every apply.
   home.activation.gitSigningKeyImport = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     ${opHelpers}
     mkdir -p "${hd}/.config/git"
@@ -70,13 +65,7 @@ in {
     fi
   '';
 
-  # Inject secrets from 1Password via op inject.
   # On macOS with 1Password 8+, biometric auth via the desktop app is used automatically.
-  # 1Password items needed (vault: PC):
-  #   - "ssh-config"       : Secure Note (notesPlain)
-  #   - "aws-credentials"  : Secure Note (notesPlain)
-  #   - "k8s-config"       : Secure Note (notesPlain)
-  #   - "deck-credentials" : Secure Note (notesPlain)
   home.activation.injectSecrets = lib.hm.dag.entryAfter [ "writeBoundary" "sshSetup" ] ''
     ${opHelpers}
     ${lib.concatMapStrings (i: ''

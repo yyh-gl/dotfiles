@@ -123,7 +123,6 @@
                   (condition-case nil
                       (scroll-down-command)
                     (beginning-of-buffer (goto-char (point-min))))))
-;; Surround active region with the typed character, otherwise self-insert
 (defun my-surround-or-self-insert (n)
   (interactive "p")
   (if (use-region-p)
