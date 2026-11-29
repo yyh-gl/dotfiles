@@ -14,4 +14,11 @@ in {
     // lib.optionalAttrs (builtins.pathExists keybindingsFile) {
       ".pi/agent/keybindings.json".source = keybindingsFile;
     };
+
+  # sbx（Docker Sandbox）内のPiからのクリップボードコピーは既定で無効。
+  # sbxはNixパッケージではなくHomebrew caskで入るため、PATHを明示する
+  home.activation.sbxClipboard = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    export PATH="/opt/homebrew/bin:$PATH"
+    sbx settings set clipboard.textCopy true || echo "warning: sbx settings set clipboard.textCopy failed, skipping" >&2
+  '';
 }
