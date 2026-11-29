@@ -182,7 +182,16 @@ in {
           sbx exec -it "$sbxName" -- pi --model "$defaultModel" "$@"
         else
           echo "pi sandbox not found for this directory; creating it as '$sbxName' (first run only)..." >&2
-          sbx run --name "$sbxName" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest -- --model "$defaultModel" "$@"
+          # pi-kitはホームを/home/agentに固定した独立コンテナで、ホストの~/.pi/agent
+          # （pi.nixがskills・extensionsをsymlinkする先）はマウントされないため中から見えない。
+          # ~/.pi/agent/配下のsymlinkはNix storeを指しておりコンテナ内では解決できないので、
+          # マウント元はリポジトリのpi/skills・pi/extensionsを直接使う（追加workspaceは
+          # サンドボックス作成時にのみ固定され、以降は`sbx exec`で引き継がれる）。
+          sbx run --name "$sbxName" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest \
+            "$PWD" \
+            "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/skills:/home/agent/.pi/agent/skills:ro" \
+            "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/extensions:/home/agent/.pi/agent/extensions:ro" \
+            -- --model "$defaultModel" "$@"
         fi
       }
 
