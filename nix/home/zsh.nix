@@ -178,7 +178,8 @@ in {
         local dirName=$(printf '%s' "$dirBase" | tr -c 'a-zA-Z0-9_.-' '-')
         local sbxName="pi-$dirName-$dirHash"
         if sbx ls 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$sbxName"; then
-          sbx exec "$sbxName" -- pi --model "$defaultModel" "$@"
+          # -it無しだとTTYが割り当てられず、TUIであるpiが応答待ちで固まる
+          sbx exec -it "$sbxName" -- pi --model "$defaultModel" "$@"
         else
           echo "pi sandbox not found for this directory; creating it as '$sbxName' (first run only)..." >&2
           sbx run --name "$sbxName" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest -- --model "$defaultModel" "$@"
