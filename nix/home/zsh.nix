@@ -157,19 +157,31 @@ in {
       }
 
       # Piはホストに直接インストールせず、常にDocker Sandbox内のpiを使う。
-      # sandboxは明示的に`sbx rm pi`するまで永続するので、初回だけ`sbx run`で作成・ログインし、
+      # sandboxは明示的に`sbx rm`するまで永続するので、ディレクトリごとに初回だけ`sbx run`で作成・ログインし、
       # 以降は`sbx exec`で中のpiコマンドを呼ぶ（認証情報の設定はbin/manual.sh参照）。
       # OpenRouter経由で使うため、pi/sbx-mixins/openrouterをmixinとして重ね、
       # デフォルトモデルを常に付与する（別モデルを使いたいときは起動後に/modelで切り替える）。
-      # --nameを指定しない場合の既定名は<agent>-<作業ディレクトリ名>になるため、
-      # どのディレクトリから呼んでもサンドボックス名が"pi"で固定されるよう明示する
+      # sbxはsandbox作成時のカレントディレクトリをその作業領域として固定マウントし、
+      # 別ディレクトリから`sbx run --name`で同名に再アタッチしても最初のマウントのまま動く。
+      # そのため名前を"pi"に固定せず、カレントディレクトリから算出したサンドボックス名を使う
+      # （ディレクトリごとに別コンテナ・別マウントになる）。
+      # 初回の`sbx run`にも`--`以降で`--model`を渡し、Piの起動時プロバイダ自動解決に入らせない
+      # （`--model`無しで起動すると、Piがプロバイダ自動解決に入りAnthropicのログインを求めてくることがある。
+      # `sbx run [flags] [AGENT|SANDBOX_KIT] [PATH...] [-- AGENT_ARGS...]`という構文で、
+      # `--`以降の引数はpiにそのまま渡る）。
+      # Nixの複数行文字列中で波括弧付きの変数展開（$の直後に波括弧）を書くとNix側の展開として
+      # 解釈されてしまうため、ここでは波括弧を使わず`-`で変数名の終端を示す形にしている
       pi() {
         local defaultModel="openrouter/~openai/gpt-sol-latest"
-        if sbx ls 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx pi; then
-          sbx exec pi -- pi --model "$defaultModel" "$@"
+        local dirHash=$(echo -n "$PWD" | md5 -q | cut -c1-8)
+        local dirBase=$(basename "$PWD")
+        local dirName=$(printf '%s' "$dirBase" | tr -c 'a-zA-Z0-9_.-' '-')
+        local sbxName="pi-$dirName-$dirHash"
+        if sbx ls 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$sbxName"; then
+          sbx exec "$sbxName" -- pi --model "$defaultModel" "$@"
         else
-          echo "pi sandbox not found; creating it (first run only)..." >&2
-          sbx run --name pi --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest
+          echo "pi sandbox not found for this directory; creating it as '$sbxName' (first run only)..." >&2
+          sbx run --name "$sbxName" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest -- --model "$defaultModel" "$@"
         fi
       }
 
