@@ -35,7 +35,7 @@ Medium/Largeの重要な設計判断は、Pros・Cons・代替案・決定根拠
 
 割当メッセージには、何をするか・対象ファイル・既存パターンや前提・期待する成果物を含める。加えて:
 
-- **Implementerへ**: 「Canon TDD（`~/.claude/skills/tdd/SKILL.md`）に従い、テスト先行・1サイクル1テスト・Red確認を徹底すること」を明記。テストリストは`.dev-team/test-list.md`のパスで渡す。Largeフローの場合はPlannerのプラン（`.dev-team/plan.md`）のパスも必ず含め、Plannerが調べた既存パターン・制約をImplementerが自力で再調査しないようにする（調査の二重実施を防ぐ）
+- **Implementerへ**: 「Canon TDD（`~/.claude/skills/tdd/SKILL.md`）に従い、テスト先行・Red確認を徹底し、サイクルのまとめ方・テスト実行の範囲・コミット単位は`~/.claude/agents/implementer.md`に従うこと」を明記。テストリストは`.dev-team/test-list.md`のパスで渡す。Largeフローの場合はPlannerのプラン（`.dev-team/plan.md`）のパスも必ず含め、Plannerが調べた既存パターン・制約をImplementerが自力で再調査しないようにする（調査の二重実施を防ぐ）
 - **Testerへ**: フェーズ（A=テストリスト作成 / B=サイクル後の品質監査）を明示
 
 ### Phase 3: 進捗管理・品質ゲート
