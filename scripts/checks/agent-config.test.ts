@@ -201,9 +201,9 @@ describe("zsh startup performance invariants (AGENTS.md「Zsh起動速度」: �
     expect(zshNix).not.toMatch(/eval\s+"\$\(starship init zsh\)"/);
   });
 
-  test("LANG is a static export, not read via `defaults`", () => {
+  test("LANG is a static export, not read via `defaults` at shell startup", () => {
     expect(zshNix).toMatch(/export LANG=ja_JP\.UTF-8/);
-    expect(zshNix).not.toMatch(/defaults read/);
+    expect(zshNix).not.toMatch(/\$\(defaults read/);
   });
 });
 

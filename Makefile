@@ -7,11 +7,11 @@ help: # Show this help
 
 # 初回セットアップ。事前にXcode Command Line Toolsを入れ、リポジトリをHTTPSでcloneしておくこと（README参照）
 .PHONY: init-hobby
-init-hobby: # First-time setup (hobby mode)
+init-hobby: # First-time setup: installs Homebrew, 1Password, Nix, then runs the first nix-darwin switch (hobby mode)
 	$(MAKE) _init MODE=hobby
 
 .PHONY: init-work
-init-work: # First-time setup (work mode)
+init-work: # First-time setup: installs Homebrew, Nix, then runs the first nix-darwin switch (work mode)
 	$(MAKE) _init MODE=work
 
 .PHONY: _init
@@ -30,20 +30,21 @@ setup-hooks: # Set up local git hooks for this repo
 	git config core.hooksPath hooks
 
 .PHONY: build-hobby
-build-hobby: setup-hooks # Setup my macOS (hobby mode)
+build-hobby: setup-hooks # Apply Nix then print the remaining manual steps (hobby mode)
 	$(MAKE) nix-apply-hobby
 	./bin/manual.sh
 
 .PHONY: build-work
-build-work: setup-hooks # Setup my macOS (work mode)
+build-work: setup-hooks # Apply Nix then print the remaining manual steps (work mode)
 	$(MAKE) nix-apply-work
 	./bin/manual.sh
 
 .PHONY: check-nix-tracked
 check-nix-tracked:
-	@untracked="$$(git ls-files --others --exclude-standard -- nix flake.nix flake.lock)"; \
+	@# flake.nixはdotfiles=self（リポジトリ全体）をnix/home/claude.nix等へ渡すため、nix/配下に限らずリポジトリ全体が対象
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
 	if [ -n "$$untracked" ]; then \
-	  echo "error: untracked files under nix/ (flakes don't see them until \`git add\`):"; \
+	  echo "error: untracked files (flakes won't see them until \`git add\`):"; \
 	  echo "$$untracked"; \
 	  exit 1; \
 	fi
