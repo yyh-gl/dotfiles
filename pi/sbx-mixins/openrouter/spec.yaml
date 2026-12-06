@@ -16,11 +16,3 @@ credentials:
         - domain: openrouter.ai
           header: Authorization
           format: 'Bearer %s'
-setup:
-  startup:
-    # pi()がpi/skills・pi/extensionsを/home/agent/.pi/agent/{skills,extensions}へbind mountするため、
-    # Dockerがマウントポイントの親ディレクトリをroot所有で自動生成してしまい、agentユーザーが
-    # 兄弟のsessionsディレクトリ等を作れなくなる（EACCES）。claude kitのstartup chownと同じ理由・同じ対処。
-    # 対象はマウントポイントの親2段のみ（ディレクトリエントリ自体の所有権だけを直す、再帰はしない）
-    - command: ["sh", "-c", "chown agent:agent /home/agent/.pi /home/agent/.pi/agent 2>/dev/null || true"]
-      user: "0"

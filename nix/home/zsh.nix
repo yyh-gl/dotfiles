@@ -159,7 +159,8 @@ in {
       # Piはホストに直接インストールせず、常にDocker Sandbox内のpiを使う。
       # sandboxは明示的に`sbx rm`するまで永続するので、ディレクトリごとに初回だけ`sbx run`で作成・ログインし、
       # 以降は`sbx exec`で中のpiコマンドを呼ぶ（認証情報の設定はbin/manual.sh参照）。
-      # OpenRouter経由で使うため、pi/sbx-mixins/openrouterをmixinとして重ね、
+      # OpenRouter経由で使うため、pi/sbx-mixins/openrouter（OpenRouter固有の認証設定）と
+      # pi/sbx-mixins/base（OpenRouterと無関係な汎用設定）をmixinとして重ね、
       # デフォルトモデルを常に付与する（別モデルを使いたいときは起動後に/modelで切り替える）。
       # sbxはsandbox作成時のカレントディレクトリをその作業領域として固定マウントし、
       # 別ディレクトリから`sbx run --name`で同名に再アタッチしても最初のマウントのまま動く。
@@ -187,7 +188,10 @@ in {
           # ~/.pi/agent/配下のsymlinkはNix storeを指しておりコンテナ内では解決できないので、
           # マウント元はリポジトリのpi/skills・pi/extensionsを直接使う（追加workspaceは
           # サンドボックス作成時にのみ固定され、以降は`sbx exec`で引き継がれる）。
-          sbx run --name "$sbxName" --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" docker.io/sbx/pi-kit:latest \
+          sbx run --name "$sbxName" \
+            --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/base" \
+            --kit "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/sbx-mixins/openrouter" \
+            docker.io/sbx/pi-kit:latest \
             "$PWD" \
             "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/skills:/home/agent/.pi/agent/skills:ro" \
             "$HOME/workspaces/github.com/yyh-gl/dotfiles/pi/extensions:/home/agent/.pi/agent/extensions:ro" \
