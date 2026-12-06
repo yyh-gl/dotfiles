@@ -7,3 +7,4 @@ echo '[JetBrains ToolBox] Log in with a personal account and authenticate the li
 echo '[Google 日本語入力] Import user dictionary file (1Password) and change space to half-width'
 echo '[Tailscale] Set ACL tags for this machine'
 echo '[sbx] Create a "OpenRouter" item in 1Password (vault PC, Secure Note, field id `api_key`), then run `op read "op://PC/OpenRouter/api_key" | sbx secret set openrouter` before the first `pi` run (credentials are fixed when the sandbox is created). Only needed once; sandboxes persist afterward'
+echo '[Claude Code] Register the Codex MCP server (not managed by Nix): `claude mcp add codex -s user -- codex mcp-server`. Only needed once per machine'

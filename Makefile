@@ -39,14 +39,23 @@ build-work: setup-hooks # Setup my macOS (work mode)
 	$(MAKE) nix-apply-work
 	./bin/manual.sh
 
+.PHONY: check-nix-tracked
+check-nix-tracked:
+	@untracked="$$(git ls-files --others --exclude-standard -- nix flake.nix flake.lock)"; \
+	if [ -n "$$untracked" ]; then \
+	  echo "error: untracked files under nix/ (flakes don't see them until \`git add\`):"; \
+	  echo "$$untracked"; \
+	  exit 1; \
+	fi
+
 .PHONY: nix-apply-hobby
-nix-apply-hobby: # Apply Nix configuration (hobby mode)
+nix-apply-hobby: check-nix-tracked # Apply Nix configuration (hobby mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-hobby
 	@# 1Password CLIのdesktop app統合（biometric認可）はsudo経由では動かないため、sudoを外して実行する
 	./bin/import-secrets.sh
 
 .PHONY: nix-apply-work
-nix-apply-work: # Apply Nix configuration (work mode)
+nix-apply-work: check-nix-tracked # Apply Nix configuration (work mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-work
 
 .PHONY: nix-update
@@ -78,3 +87,7 @@ test-mods: # Test and validate Claude Code mods
 	  claude plugin validate $$mod || exit 1; \
 	  if ls $$mod/hooks/*.test.ts >/dev/null 2>&1; then claude plugin test $$mod || exit 1; fi; \
 	done
+
+.PHONY: check-agent-config
+check-agent-config: # Verify Claude/Codex sandbox config parity and other agent-doc invariants
+	bun test scripts/checks/agent-config.test.ts
