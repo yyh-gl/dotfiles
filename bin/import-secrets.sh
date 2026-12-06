@@ -1,9 +1,7 @@
 #!/bin/zsh
-# make nix-apply-hobby の最後に（sudoを外して）呼ばれる。1Password CLIのdesktop app統合（biometric認可）は
-# 単一のターミナルセッションにスコープされる仕様で、sudo経由（sudo -uでの同一ユーザーへの切り替えも含む）だと
-# 新しいセッションとして扱われ「no active session found」で失敗する。そのためop呼び出しはhome-manager
-# activation（sudo darwin-rebuild switch配下）から外し、ここでユーザーセッションのまま直接実行する。
-# 詳細はAGENTS.mdの「1Password Secrets Management」を参照。
+# make nix-apply-hobbyの最後に（sudoを外して）呼ばれる。1Password CLIのdesktop app統合（biometric認可）は
+# sudo経由だと新しいセッションとして扱われ失敗するため、home-manager activationから外して
+# ここでユーザーセッションのまま直接実行する。詳細はAGENTS.mdの「1Password Secrets Management」を参照。
 set -u
 
 umask 077

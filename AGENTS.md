@@ -8,20 +8,7 @@ macOS dotfiles repository. Manages shell configs, tool settings, and setup scrip
 
 ## Key Commands
 
-```sh
-# Initial setup (run once on a fresh machine, after installing Xcode Command Line Tools and cloning this repo over HTTPS)
-make init-hobby # Install Homebrew, 1Password, Nix, then the first nix-darwin switch (hobby mode)
-make init-work  # Same for work mode
-
-# Full setup
-make build-hobby  # Apply Nix then show the manual steps (hobby mode)
-make build-work   # Apply Nix then show the manual steps (work mode)
-
-# Nix
-make nix-apply-hobby # Apply Nix configuration (hobby mode)
-make nix-apply-work  # Apply Nix configuration (work mode)
-make nix-cleanup     # Garbage collect Nix store
-```
+`make help`で一覧とその説明を表示する。初回セットアップは`make init-hobby`/`make init-work`（事前にXcode Command Line Toolsを入れ、リポジトリをHTTPSでcloneしておくこと。README参照）、以降は`make build-hobby`/`make build-work`。
 
 ## Architecture
 
@@ -58,7 +45,7 @@ Secrets managed by Nix home-manager via 1Password (`nix/home/secrets.nix`):
 
 ### Claude・Codexの設定
 
-sandbox・permissionsなどの設定は、Claude Code（`claude/managed-settings.json`）とCodex（`codex/requirements.toml`・`codex/managed_config.toml`）の両方に置いている。**ClaudeまたはCodexの設定を変更するときは、必ず両方について変更する**。対応関係と、揃えられない点（意図的な差分）は`docs/codex-sandbox.md`を参照。
+sandbox・permissionsなどの設定は、Claude Code（`claude/managed-settings.json`）とCodex（`codex/requirements.toml`・`codex/managed_config.toml`）の両方に置いている。**ClaudeまたはCodexの設定を変更するときは、必ず両方について変更する**。対応関係と、揃えられない点（意図的な差分）は`docs/codex-sandbox.md`を参照。この対応関係は`make check-agent-config`（`scripts/checks/agent-config.test.ts`）で検証しており、揃えずに変更すると落ちる。
 
 ### Pi
 
@@ -80,9 +67,9 @@ sbx cp pi/sbx-mixins/base/files/home/.pi/agent/keybindings.json <sandbox-name>:/
 
 Piにはsandboxやツール実行ごとの承認の仕組みがなく、上の「Claude・Codexの設定」にある「両方を変える」ルールの対象外である。
 
-Pi自体はホストに直接インストールせず、常にDocker Sandbox（`sbx`。`docker/sbx-kits-contrib`のkit機構）内で動かす。`nix/home/zsh.nix`の`pi()`関数が、`docker.io/sbx/pi-kit:latest`に`pi/sbx-mixins/base`（OpenRouterに依存しない汎用設定）と`pi/sbx-mixins/openrouter`（OpenRouter固有のcredentials・network allow）の2つのmixinを`--kit`で重ねてサンドボックスを作成する（`pi/skills`・`pi/extensions`と違い、これらのmixinは`~/.pi/agent/`へのsymlink対象ではなく、リポジトリ内のパスをそのまま`sbx run --kit <path> --kit <path>`に渡す）。OpenRouterのAPIキーは実行中のコンテナに直接渡らず、ホスト側で`sbx secret set openrouter`（1Passwordの"OpenRouter"アイテムから読む。手順は`bin/manual.sh`）として登録し、`sbx`のプロキシが通信時にセンチネル値を実鍵へ差し替える。認証情報の束縛はサンドボックス作成時に固定されるため、変更したときは対象ディレクトリで使っているサンドボックス（`sbx ls`で確認できる`pi-<ディレクトリ名>-<hash>`）を`sbx rm -f <名前>`してからの再作成が必要。デフォルトのモデルは`pi()`関数内の`defaultModel`で常に指定し、別モデルを使いたいときは起動後に`/model`で切り替える。サンドボックス名は固定の`pi`ではなく、カレントディレクトリ名とそのハッシュから`pi-<ディレクトリ名>-<hash>`として算出する（`pi()`関数内）。これは単なる命名の好みではなく、sbxがサンドボックス**作成時**のカレントディレクトリをその作業領域として固定マウントし、別ディレクトリから`sbx run --name`で同名に再アタッチしても最初のマウントのまま動いてしまう仕様に対応するため。ディレクトリごとに別コンテナ・別マウントを持たせることで、呼び出し元ディレクトリと実際に操作される内容を一致させている。トレードオフとして、ディレクトリごとに初回作成コスト（OpenRouterのmixin適用含む）がかかり、使わなくなったサンドボックスは`sbx ls`に残り続けるので、不要になったら`sbx rm -f <名前>`で手動削除する。初回の`sbx run`にも`--`以降で`--model`とユーザー引数を渡し、Pi起動時のプロバイダ自動解決（Anthropicのログインを求められることがある）に入らせないようにしている。`docker.io/sbx/pi-kit`はホームを`/home/agent`に固定した独立コンテナで、spec.yamlが宣言するマウントは認証情報用の`credentialFile: ~/.pi/agent/auth.json`だけであり、ホストの`~/.pi/agent/{skills,extensions}`（`pi.nix`がsymlinkする先）は一切マウントされない。しかもそのsymlinkの先はNix storeのパスなので、仮にマウントしてもコンテナ内では解決できない壊れたリンクになる。そのため初回の`sbx run`では、追加workspace引数（`PATH:TARGET[:ro]`形式。カレントディレクトリを明示する`"$PWD"`に続けて渡す）でリポジトリの`pi/skills`・`pi/extensions`を直接`/home/agent/.pi/agent/skills`・`/home/agent/.pi/agent/extensions`へread-onlyマウントしている。このマウントはサンドボックス**作成時**にのみ固定されるため、`pi/skills`・`pi/extensions`配下のディレクトリ構成を変えても`sbx exec`での再利用には影響しないが、マウント方法自体を変えたときや後述のcredentials変更時と同様、既存サンドボックスは`sbx rm -f <名前>`してからの再作成が必要。`/home/agent`という前提は`pi-kit`のDockerfile（`WORKDIR /home/agent`・`USER agent`）とspec.yamlの`credentialFile`パスからの推論であり、将来kitの構成が変わった場合は`sbx exec -it <サンドボックス名> -- sh -c 'echo $HOME; ls -la ~/.pi/agent/skills ~/.pi/agent/extensions'`で実際のマウント先を確認し直すこと。この2つのbind mountにより、Dockerがマウントポイントの親ディレクトリ（`/home/agent/.pi`・`/home/agent/.pi/agent`）をroot所有で自動生成してしまい、agentユーザーが兄弟の`sessions`ディレクトリを作れずPiの起動自体が`EACCES`で失敗する副作用があった。これは公式の`claude`kitが`~/.claude`配下のvolumeマウントで抱える同種の問題と同じ理由で、対処も同じパターンに揃えている。`pi/sbx-mixins/base/spec.yaml`に`setup.startup`（`user: "0"`、毎起動時に実行、`|| true`で冪等化）を追加し、マウントポイントの親2段だけを`chown agent:agent`で直している（再帰はしない。再帰するとread-onlyでマウントされた`skills`・`extensions`の中身にまで`chown`をかけに行ってしまうため）。この修正はOpenRouter認証とは無関係なので、`openrouter`ミックスインではなく汎用の`base`ミックスインに置いている。`sbx run [flags] [AGENT|SANDBOX_KIT] [PATH...] [-- AGENT_ARGS...]`という構文で、`--`以降はそのままpiへ渡る。決定事項・調査結果は`docs/plans/pi-sbx-openrouter-mixin.md`を参照。
+Pi自体はホストに直接インストールせず、常にDocker Sandbox（`sbx`。`docker/sbx-kits-contrib`のkit機構）内で動かす。`nix/home/zsh.nix`の`pi()`関数が、`pi/sbx-mixins/base`（汎用設定）と`pi/sbx-mixins/openrouter`（OpenRouter固有のcredentials）の2つのmixinを重ねてサンドボックスを作成する。ディレクトリごとの命名・マウント方式・`--model`を固定する理由・`pi-kit`が`/home/agent`に固定されていてホストのsymlinkが中から見えない理由は、いずれも`pi()`関数自体のコメント（`nix/home/zsh.nix`）に書いてある（この前提が崩れたら`sbx exec`で実際のマウント先を確認し直す）。OpenRouterの認証情報は`sbx secret set openrouter`（手順は`bin/manual.sh`）でホスト側に登録し、プロキシが差し替える。認証情報の束縛とbind mountの方式はサンドボックス**作成時**にのみ固定されるため、変更したときは対象の`pi-<ディレクトリ名>-<hash>`（`sbx ls`で確認）を`sbx rm -f`してから作り直す（`pi/skills`・`pi/extensions`配下のディレクトリ構成自体の変更は再作成不要）。使わなくなったサンドボックスは`sbx ls`に残り続けるので、不要になったら`sbx rm -f`で手動削除する。マウントポイントの親ディレクトリがroot所有で自動生成されて起きる`EACCES`と、その`chown`による対処は`pi/sbx-mixins/base/spec.yaml`のコメントを参照。決定事項・調査結果は`docs/plans/pi-sbx-openrouter-mixin.md`を参照。
 
-mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
+mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials[].apiKey.inject`は`apiKey`の子要素のリストという、v2専用の構造を取る（`docker/sbx-kits-contrib`の`spec/SPEC-v2.md`を参照）。`schemaVersion`・`name`は`make check-agent-config`で全mixinをチェックしている。既存のサンドボックスへのmixin追加は`sbx rm -f`からの再作成、または（credentials以外のmixinに限り）`sbx kit add <サンドボックス名> <mixinのパス>`でできる。
 
 ### 1Password Secrets Management
 
@@ -110,7 +97,7 @@ SSH秘密鍵は`op inject`ではなく`op read`で1Passwordから直接ローカ
 | `GitHub`         | SSH Key  | private_key（GitHub認証用。`~/.ssh/keys/github_yyh-gl`に配置）                                                   |
 | `GitHub Signing` | SSH Key  | private_key（commit署名専用。`~/.config/git/github_signing_ed25519`に配置。GitHubにはSigning Keyとして登録する） |
 
-commit署名鍵を認証鍵と分けているのは、Claude CodeとCodexのsandboxが`~/.ssh/keys`の読み取りを拒否しているため。署名専用鍵は`~/.ssh`の外に置いてsandbox内の`git commit`から読めるようにしており、漏れても被害は署名偽造に限られる（pushはできない）。正本は1Passwordで、ローカルのファイルはapplyのたびに上書きされる派生コピー。鍵のファイル名に`.key`・`.pem`の拡張子は付けない（sandboxの`**/*.key`・`**/*.pem`のdenyと`Read(**/*.key)`に該当するため）。
+commit署名鍵を認証鍵と分けているのは、Claude CodeとCodexのsandboxが`~/.ssh/keys`の読み取りを拒否しているため。署名専用鍵は`~/.ssh`の外に置いてsandbox内の`git commit`から読めるようにしており、漏れても被害は署名偽造に限られる（pushはできない）。正本は1Passwordで、ローカルのファイルはapplyのたびに上書きされる派生コピー。鍵のファイル名に`.key`・`.pem`の拡張子は付けない（sandboxの`**/*.key`・`**/*.pem`のdenyと`Read(**/*.key)`に該当するため。`bin/import-secrets.sh`の出力先は`make check-agent-config`でチェックしている）。
 
 ### Nix Setup
 
@@ -141,21 +128,18 @@ nix/
 
 **注意事項:**
 
-- ファイルを変更したら `git add` してから `make nix-apply-hobby` / `make nix-apply-work` を実行する（未追跡ファイルはNixに読み込まれない）
+- ファイルを変更したら `git add` してから `make nix-apply-hobby` / `make nix-apply-work` を実行する（`flake.nix`が`dotfiles = self`としてリポジトリ全体を渡すため、未追跡ファイルはどこにあってもNixに読み込まれない）。`nix-apply-*`は`check-nix-tracked`でリポジトリ全体の未追跡ファイルを自動チェックしている
 - `darwin-rebuild switch` はシステム設定変更のため `sudo` が必要
 - `services.nix-daemon.enable` は最新nix-darwinで廃止済み（`nix.enable` が自動管理）
 
 ### Zsh起動速度
 
-zsh-benchで計測して、起動（first_prompt_lag）を短くするために次の構成にしている。戻さないこと。
+zsh-benchで計測して、起動（first_prompt_lag）を短くするために次の構成にしている。戻さないこと。各設定のWHYは`nix/home/zsh.nix`・`nix/darwin/default.nix`・`scripts/celebrate-anniversary.sh`のコメントに書いてあり、主要な不変条件（compinitを1回だけ・`-C`付き、brew shellenv/starship initの静的化、プロセスをforkしないcelebrate-anniversary、LANGの固定）は`make check-agent-config`で検証している。
 
-- `compinit`は`nix/home/zsh.nix`の`completionInit`で1回だけ、`-C`付きで実行する。nix-darwin側（`nix/darwin/default.nix`）で`enableGlobalCompInit`・`enableBashCompletion`・`promptInit`を無効化しているのは、`/etc/zshrc`側で`compinit`が重複して走るのを防ぐため。
-- `-C`は補完の追加を自動検知しないので、`home.activation.resetZcompdump`でapplyのたびに`~/.zcompdump*`を削除している。applyを介さず`brew install`した補完は、`rm ~/.zcompdump`するまで反映されない。
-- `brew shellenv`は`profileExtra`に静的に展開している（evalするとbrewの起動分だけ遅くなる）。`export FPATH`は、`.zprofile`を読まないネストしたシェルにbrewの補完ディレクトリを引き継ぐために必須。
-- `starship init zsh`はビルド時に生成している（`starshipInit`）。`RPROMPT`（`right_format`未使用なのに毎プロンプトstarshipを起動する）と`PROMPT2`を静的化している。`starship.toml`で`right_format`か`continuation_prompt`を設定する場合は、この置き換えを見直す。
-- `scripts/celebrate-anniversary.sh`は`.zlogin`から毎回`source`されるため、プロセスもサブシェルもforkしない関数にしている。`.zlogin`のバナー類は対話シェルのときだけ出す（IDEの`zsh -l -c`に出力を混ぜない）。`CELEBRATE_TODAY=YYYY-MM-DD`で「今日」を差し替えられる。
+コード側に書く場所がない2点のみここに残す:
+
 - `/usr/local`はApple Silicon専用構成のため含めない。NixとHomebrewで同じツールは入れない前提のため、PATH上の優先順位は特に調整していない。
-- `LANG`は`ja_JP.UTF-8`で固定している（`defaults read`を毎回実行すると起動が遅くなる）。
+- `starship.toml`で`right_format`か`continuation_prompt`を設定する場合は、`starshipInit`での`RPROMPT`・`PROMPT2`の置き換え（`nix/home/zsh.nix`）を見直すこと。
 
 ### Build Mode
 

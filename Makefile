@@ -7,11 +7,11 @@ help: # Show this help
 
 # 初回セットアップ。事前にXcode Command Line Toolsを入れ、リポジトリをHTTPSでcloneしておくこと（README参照）
 .PHONY: init-hobby
-init-hobby: # First-time setup (hobby mode)
+init-hobby: # First-time setup: installs Homebrew, 1Password, Nix, then runs the first nix-darwin switch (hobby mode)
 	$(MAKE) _init MODE=hobby
 
 .PHONY: init-work
-init-work: # First-time setup (work mode)
+init-work: # First-time setup: installs Homebrew, Nix, then runs the first nix-darwin switch (work mode)
 	$(MAKE) _init MODE=work
 
 .PHONY: _init
@@ -30,23 +30,33 @@ setup-hooks: # Set up local git hooks for this repo
 	git config core.hooksPath hooks
 
 .PHONY: build-hobby
-build-hobby: setup-hooks # Setup my macOS (hobby mode)
+build-hobby: setup-hooks # Apply Nix then print the remaining manual steps (hobby mode)
 	$(MAKE) nix-apply-hobby
 	./bin/manual.sh
 
 .PHONY: build-work
-build-work: setup-hooks # Setup my macOS (work mode)
+build-work: setup-hooks # Apply Nix then print the remaining manual steps (work mode)
 	$(MAKE) nix-apply-work
 	./bin/manual.sh
 
+.PHONY: check-nix-tracked
+check-nix-tracked:
+	@# flake.nixはdotfiles=self（リポジトリ全体）をnix/home/claude.nix等へ渡すため、nix/配下に限らずリポジトリ全体が対象
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
+	if [ -n "$$untracked" ]; then \
+	  echo "error: untracked files (flakes won't see them until \`git add\`):"; \
+	  echo "$$untracked"; \
+	  exit 1; \
+	fi
+
 .PHONY: nix-apply-hobby
-nix-apply-hobby: # Apply Nix configuration (hobby mode)
+nix-apply-hobby: check-nix-tracked # Apply Nix configuration (hobby mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-hobby
 	@# 1Password CLIのdesktop app統合（biometric認可）はsudo経由では動かないため、sudoを外して実行する
 	./bin/import-secrets.sh
 
 .PHONY: nix-apply-work
-nix-apply-work: # Apply Nix configuration (work mode)
+nix-apply-work: check-nix-tracked # Apply Nix configuration (work mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-work
 
 .PHONY: nix-update
@@ -78,3 +88,7 @@ test-mods: # Test and validate Claude Code mods
 	  claude plugin validate $$mod || exit 1; \
 	  if ls $$mod/hooks/*.test.ts >/dev/null 2>&1; then claude plugin test $$mod || exit 1; fi; \
 	done
+
+.PHONY: check-agent-config
+check-agent-config: # Verify Claude/Codex sandbox config parity and other agent-doc invariants
+	bun test scripts/checks/agent-config.test.ts

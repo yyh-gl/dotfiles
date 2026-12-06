@@ -1,0 +1,231 @@
+// AGENTS.md/CLAUDE.mdの文章で説明していたルールを実行可能なチェックに変換したもの。
+// 対応する文章は該当ファイルから削除・縮約している。一致しなくなったら文章を直すのではなくここを直す。
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+import claudeSettings from "../../claude/managed-settings.json";
+import codexManagedConfig from "../../codex/managed_config.toml";
+import codexRequirements from "../../codex/requirements.toml";
+
+const ROOT = join(import.meta.dir, "..", "..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+
+describe("claude/managed-settings.json: sandbox.excludedCommands", () => {
+  const excluded: string[] = claudeSettings.sandbox.excludedCommands;
+
+  // 公式ドキュメントの記法。スペースがないと一致しない（AGENTS.md/CLAUDE.md「sandbox下でのコマンドの書き方」参照）
+  test("every wildcard entry has a space before the trailing *", () => {
+    for (const pattern of excluded) {
+      if (pattern.endsWith("*")) {
+        expect(pattern.endsWith(" *")).toBe(true);
+      }
+    }
+  });
+
+  // どのコマンドを除外しているかの現状を固定する。変更したらCLAUDE.mdの該当理由も見直すこと
+  test("matches the documented set of excluded command prefixes", () => {
+    expect(new Set(excluded)).toEqual(
+      new Set(["gh *", "docker *", "hunk session *", "./gradlew test *", "rex *"]),
+    );
+  });
+});
+
+describe("claude/managed-settings.json ⇄ codex/*.toml parity (docs/codex-sandbox.md)", () => {
+  type CredFile = { path: string; mode: string };
+  const claudeCredPaths = (claudeSettings.sandbox.credentials.files as CredFile[])
+    .filter((f) => f.mode === "deny")
+    .map((f) => f.path);
+  const claudeDenyReadGlobs = (claudeSettings.permissions.deny as string[])
+    .map((p) => p.match(/^Read\((.+)\)$/)?.[1])
+    .filter((p): p is string => !!p && p.startsWith("**/"));
+  const codexDenyRead: string[] = codexRequirements.permissions.filesystem.deny_read;
+
+  test("credential file paths are all denied for read in codex requirements.toml", () => {
+    for (const path of claudeCredPaths) {
+      expect(codexDenyRead).toContain(path);
+    }
+  });
+
+  test("glob-style deny-read patterns (.env/secrets/credentials/*.pem/*.key) match in form", () => {
+    for (const glob of claudeDenyReadGlobs) {
+      const codexForm = "/**/" + glob.slice("**/".length);
+      expect(codexDenyRead).toContain(codexForm);
+    }
+  });
+
+  test("allowed network domains are identical", () => {
+    const claudeDomains = new Set(claudeSettings.sandbox.network.allowedDomains);
+    const codexDomains = new Set(
+      Object.entries(codexRequirements.experimental_network.domains)
+        .filter(([, v]) => v === "allow")
+        .map(([domain]) => domain),
+    );
+    expect(codexDomains).toEqual(claudeDomains);
+  });
+
+  test("writable filesystem paths match, except ~/.claude/logs which is Claude-only", () => {
+    const claudeWrite = new Set(
+      (claudeSettings.sandbox.filesystem.allowWrite as string[]).filter(
+        (p) => p !== "~/.claude/logs",
+      ),
+    );
+    const codexWrite = new Set(
+      Object.entries(codexRequirements.permissions.dotfiles.filesystem)
+        .filter(([, v]) => v === "write")
+        .map(([path]) => path),
+    );
+    expect(codexWrite).toEqual(claudeWrite);
+  });
+
+  test("denied credential-reading environment variables are identical", () => {
+    type EnvVar = { name: string; mode: string };
+    const claudeEnvVars = new Set(
+      (claudeSettings.sandbox.credentials.envVars as EnvVar[])
+        .filter((v) => v.mode === "deny")
+        .map((v) => v.name),
+    );
+    const codexEnvVars = new Set(
+      codexManagedConfig.shell_environment_policy.exclude as string[],
+    );
+    expect(codexEnvVars).toEqual(claudeEnvVars);
+    // KEY・SECRET・TOKENを含む変数も除外対象にするための前提。AGENTS.mdの注記を参照
+    expect(codexManagedConfig.shell_environment_policy.ignore_default_excludes).toBe(false);
+  });
+
+  type PrefixRule = { pattern: { token: string }[]; decision: string };
+  const prefixRules: PrefixRule[] = codexRequirements.rules.prefix_rules;
+  const codexPromptPrefixes = (head: string) =>
+    new Set(
+      prefixRules
+        .filter((r) => r.decision === "prompt" && r.pattern[0]?.token === head)
+        .map((r) => r.pattern.map((t) => t.token).join(" ")),
+    );
+
+  test("docker subcommands that require Claude's `ask` also require Codex's `prompt`", () => {
+    const claudeDockerAsk = new Set(
+      (claudeSettings.permissions.ask as string[])
+        .map((p) => p.match(/^Bash\(docker ([\w-]+)(?: \*)?\)$/)?.[1])
+        .filter((sub): sub is string => !!sub && sub !== "-* *" && sub !== "compose"),
+    );
+    const claudeDockerComposeAsk = new Set(
+      (claudeSettings.permissions.ask as string[])
+        .map((p) => p.match(/^Bash\(docker compose ([\w-]+) \*\)$/)?.[1])
+        .filter((sub): sub is string => !!sub),
+    );
+    const codexDocker = new Set(
+      [...codexPromptPrefixes("docker")].map((p) => p.replace(/^docker /, "")),
+    );
+    for (const sub of claudeDockerAsk) expect(codexDocker).toContain(sub);
+    for (const sub of claudeDockerComposeAsk) expect(codexDocker).toContain(`compose ${sub}`);
+  });
+
+  test("non-docker gh/git/chmod subcommands needing `ask` also need Codex's `prompt`", () => {
+    const claudeAsk = (claudeSettings.permissions.ask as string[]).filter(
+      (p) => !p.startsWith("Bash(docker") && p !== "Edit(hooks/**)",
+    );
+    for (const pattern of claudeAsk) {
+      const tokens = pattern.match(/^Bash\(([^)]+)\)$/)?.[1]?.replace(/\*/g, "").trim();
+      expect(tokens).toBeDefined();
+      const head = tokens!.split(/\s+/)[0];
+      const matched = [...codexPromptPrefixes(head)].some((rule) => tokens!.startsWith(rule));
+      expect(matched).toBe(true);
+    }
+  });
+});
+
+describe("CLAUDE_CODE_PLUGIN_DIRS ⇄ claude/mods/*", () => {
+  test("every mod directory with a plugin.json is listed, and nothing extra is", () => {
+    const listed = new Set(
+      (claudeSettings.env.CLAUDE_CODE_PLUGIN_DIRS as string)
+        .split(":")
+        .map((p) => p.split("/").pop()!),
+    );
+    const actual = new Set(
+      readdirSync(join(ROOT, "claude/mods"), { withFileTypes: true })
+        .filter(
+          (e) =>
+            e.isDirectory() &&
+            readdirSync(join(ROOT, "claude/mods", e.name)).includes(".claude-plugin"),
+        )
+        .map((e) => e.name),
+    );
+    expect(listed).toEqual(actual);
+  });
+});
+
+describe("pi/sbx-mixins/*/spec.yaml", () => {
+  const mixinDirs = readdirSync(join(ROOT, "pi/sbx-mixins"), { withFileTypes: true }).filter((e) =>
+    e.isDirectory(),
+  );
+
+  for (const dir of mixinDirs) {
+    test(`${dir.name}: schemaVersion is "2" and has a non-empty name`, async () => {
+      const spec = (await import(`../../pi/sbx-mixins/${dir.name}/spec.yaml`)).default as {
+        schemaVersion: string;
+        name: string;
+      };
+      expect(spec.schemaVersion).toBe("2");
+      expect(spec.name.length).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe("bin/import-secrets.sh", () => {
+  // commit署名専用鍵と同様、sandboxの**/*.key・**/*.pemのdenyとRead(**/*.key)に引っかかるため禁止
+  test("no destination path uses a .key or .pem extension", () => {
+    const script = read("bin/import-secrets.sh");
+    expect(script).not.toMatch(/\.(key|pem)["'\s]/);
+  });
+});
+
+describe("zsh startup performance invariants (AGENTS.md「Zsh起動速度」: 戻さないこと)", () => {
+  const zshNix = read("nix/home/zsh.nix");
+  const darwinDefault = read("nix/darwin/default.nix");
+
+  test("compinit runs exactly once, with -C", () => {
+    expect(zshNix).toMatch(/completionInit\s*=\s*"autoload -U compinit && compinit -C"/);
+  });
+
+  test("nix-darwin's own completion/prompt init is disabled to avoid double compinit", () => {
+    expect(darwinDefault).toMatch(/enableGlobalCompInit\s*=\s*false/);
+    expect(darwinDefault).toMatch(/enableBashCompletion\s*=\s*false/);
+    expect(darwinDefault).toMatch(/promptInit\s*=\s*"";/);
+  });
+
+  test("brew shellenv is inlined statically, not eval'd at shell startup", () => {
+    expect(zshNix).not.toMatch(/eval\s+"\$\(brew shellenv/);
+  });
+
+  test("starship init is baked in at build time, not eval'd at shell startup", () => {
+    expect(zshNix).not.toMatch(/eval\s+"\$\(starship init zsh\)"/);
+  });
+
+  test("LANG is a static export, not read via `defaults` at shell startup", () => {
+    expect(zshNix).toMatch(/export LANG=ja_JP\.UTF-8/);
+    expect(zshNix).not.toMatch(/\$\(defaults read/);
+  });
+});
+
+describe("scripts/celebrate-anniversary.sh (.zloginから毎回sourceされる: プロセス/サブシェルをforkしない)", () => {
+  const script = read("scripts/celebrate-anniversary.sh");
+
+  test("computes dates via zsh/datetime, not an external date process", () => {
+    expect(script).toMatch(/zmodload zsh\/datetime/);
+    expect(script).not.toMatch(/\/bin\/date|`date |\$\(date /);
+  });
+});
+
+describe("root CLAUDE.md/AGENTS.md doc references resolve", () => {
+  const referenced = new Set(
+    [read("CLAUDE.md"), read("AGENTS.md")]
+      .join("\n")
+      .match(/docs\/[\w.-]+\.md/g) ?? [],
+  );
+
+  test("every referenced docs/*.md file (excluding docs/plans, which is gitignored) exists", () => {
+    for (const path of referenced) {
+      readFileSync(join(ROOT, path), "utf8");
+    }
+  });
+});

@@ -67,6 +67,7 @@ in {
       source ${starshipInit}
 
       # PATH
+      # `defaults read`を毎回実行すると起動が遅くなるため、動的に読まず固定する
       export LANG=ja_JP.UTF-8
       export EDITOR=emacs VISUAL=emacs
 
