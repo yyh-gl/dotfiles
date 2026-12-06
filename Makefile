@@ -42,6 +42,8 @@ build-work: setup-hooks # Setup my macOS (work mode)
 .PHONY: nix-apply-hobby
 nix-apply-hobby: # Apply Nix configuration (hobby mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-hobby
+	@# 1Password CLIのdesktop app統合（biometric認可）はsudo経由では動かないため、sudoを外して実行する
+	./bin/import-secrets.sh
 
 .PHONY: nix-apply-work
 nix-apply-work: # Apply Nix configuration (work mode)

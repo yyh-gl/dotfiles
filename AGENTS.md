@@ -86,7 +86,11 @@ mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials
 
 ### 1Password Secrets Management
 
-機密ファイルは`op inject`で1Passwordから展開する。`make nix-apply-hobby/work`実行時に自動適用される。
+機密ファイルは`op inject`で1Passwordから展開する。`make nix-apply-hobby`実行時に自動適用される（workモードでは1Password連携自体を使わないため対象外。`nix/home/default.nix`が`secrets.nix`をhobbyモードでのみimportしている）。
+
+1Password CLIの`op`呼び出し（`op read`・`op inject`）は、home-manager の`home.activation`（＝`sudo darwin-rebuild switch`配下、root権限のプロセスから`sudo -u <user>`的に実行される）では行わない。1Password CLIのdesktop app統合（biometric認可）は単一のターミナルセッションにスコープされる仕様で、sudo経由（`sudo -u`での同一ユーザーへの切り替えも含む）だと新しいセッションとして扱われ`no active session found`で失敗する（実機で`sudo -u $(whoami) -H op whoami`が失敗することを確認済み）。そのため`op`依存の処理はすべて`bin/import-secrets.sh`に切り出し、`Makefile`の`nix-apply-hobby`が`sudo darwin-rebuild switch`の後に（sudoを付けず、通常のユーザーセッションのまま）実行する。`nix/home/secrets.nix`側は`home.packages`での`_1password-cli`導入と、op非依存の`sshSetup`（`~/.ssh`のmkdir・chmod）だけを持つ。
+
+`op`のdesktop app統合は、ターミナルアプリにFull Disk Access（System Settings → Privacy & Security）が付与されていないと、macOSのTCCが1Passwordの設定ファイル（`~/Library/Group Containers/2BUA8C4S2C.com.1password/.../settings.json`）の読み取りを拒否して`You are not currently signed in`で失敗する。新しいマシンでは、使用するターミナルアプリに付与してアプリごと再起動する。切り分けは`op --debug read "op://PC/GitHub Signing/public_key"`で、`operation not permitted`が出ればこれが原因。
 
 1Passwordに以下のアイテムを作成する（vault: `PC`）:
 
@@ -99,7 +103,7 @@ mixin kitのspec.yamlは`schemaVersion: "2"`・`name`が必須で、`credentials
 
 テンプレートファイルは`op-templates/`ディレクトリに配置。`op://Vault/Item/Field`形式で参照。
 
-SSH秘密鍵は`op inject`ではなく`op read`で1Passwordから直接ローカルファイルへ書き出す運用のものもある（`nix/home/secrets.nix`の`sshKeysImport`・`gitSigningKeyImport`、vaultは既存の`ssh-config`等と同じ`PC`）。これらはhobbyモードだけで配置する。commit署名の設定も別ファイル（`.git-config/signing`）に分けていて、hobbyモードだけ`~/.config/git/signing`に置く。workモードでemailなどを変えたいときは、Nix管理外の`~/.config/git/local`に書く（雛形は`bin/init.sh`が、ファイルがないときだけ作る）:
+SSH秘密鍵は`op inject`ではなく`op read`で1Passwordから直接ローカルファイルへ書き出す運用のものもある（`bin/import-secrets.sh`内、vaultは既存の`ssh-config`等と同じ`PC`）。これらはhobbyモードだけで配置する。commit署名の設定も別ファイル（`.git-config/signing`）に分けていて、hobbyモードだけ`~/.config/git/signing`に置く。workモードでemailなどを変えたいときは、Nix管理外の`~/.config/git/local`に書く（雛形は`bin/init.sh`が、ファイルがないときだけ作る）:
 
 | Item名           | カテゴリ | フィールド                                                                                                       |
 | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------------- |
