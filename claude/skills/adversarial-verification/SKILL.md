@@ -17,7 +17,7 @@ disable-model-invocation: true
 
 懐疑役を複数並列で起動するため、通常のレビューの3〜10倍のトークンを使う。この重さが、明示的なコマンド入力でしか起動しない理由。
 
-Step 5（HTML出力・PRコメント案）はこのスキル固有で、dev-teamスキルから`references/skeptics.md`を使う場合は行わない。
+Step 5（HTML出力・PRコメント案）はこのスキル固有で、dev-teamスキルから`references/skeptics.md`を使う場合はStep 5全体を行わない。ただし、そのうち「コード抜粋を切り出す」「HTMLに書き出す」の2節の手順だけは、Leadが統合HTML（`~/.claude/skills/dev-team/assets/review-report.html`）の敵対的検証セクションに載せる際に使う。PRコメント案の位置決定・ファイル名の規則・ターミナルへの要約は適用しない。
 
 ## Step 1: 対象を解決する
 
