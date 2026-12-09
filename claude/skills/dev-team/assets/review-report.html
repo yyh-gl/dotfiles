@@ -185,7 +185,7 @@
     padding-bottom: 0.5rem;
   }
 
-  /* ---- Reviewerの判定 ---- */
+  /* ---- セルフレビューの判定 ---- */
   .review-summary {
     display: flex;
     flex-wrap: wrap;
@@ -208,7 +208,7 @@
   .review-badge.block { color: var(--verdict-nogo-fg); background: var(--verdict-nogo-bg); }
   .review-counts { color: var(--text-muted); font-size: 0.92rem; }
 
-  /* ---- 懐疑役の判定3件 / カテゴリ別の所見 ---- */
+  /* ---- 懐疑役3件の判定 / カテゴリ別の所見 ---- */
   .verdicts, .categories { display: flex; flex-direction: column; gap: 0.75rem; }
   .verdict, .category {
     display: flex;
@@ -310,11 +310,12 @@
 </head>
 <body>
 <!--
-  使い方（~/.claude/agents/lead.mdの「レビュー段階の追加検証」4に従ってLeadが埋める）:
+  使い方（~/.claude/skills/dev-team/references/verification.mdの手順4に従って埋める）:
   1. このファイルをコピーし、各プレースホルダーを実際のレビュー結果に置き換える
   2. 実施しなかった検証のセクション（敵対的検証・パフォーマンスレビュー）は、
-     セクションごと丸ごと削除する（Reviewerのセクションは常に残す）。Reviewerの
-     セクション内のR1形式の.findingカードは、未対応のWARNINGがないときは削除する
+     セクションごと丸ごと削除する（セルフレビューのセクションは常に残す）。
+     セルフレビューのセクション内のR1形式の.findingカードは、未対応のWARNINGが
+     ないときは削除する
   3. コード抜粋の切り出し・HTMLへの書き込み時のエスケープは、
      `adversarial-verification/SKILL.md` Step 5の「コード抜粋を切り出す」
      「HTMLに書き出す」の2節に従う（`<``>``&``"`を`&`から先にエスケープする等）。
@@ -324,12 +325,12 @@
      pre.snippet内の.line用span同士の間に改行を入れない（display:blockと
      white-space:preの組み合わせで、改行を入れると行間に空行が入ってしまう）
   5. 各指摘カードにID（敵対的検証=A1・A2…、パフォーマンス=P1・P2…、
-     ReviewerのWARNING=R1・R2…）を.finding-idに表示する。採否の質問で
+     セルフレビューのWARNING=R1・R2…）を.finding-idに表示する。採否の質問で
      ユーザーがIDを指定できるようにするため
   6. 判定バッジのクラスはGO/該当なし→go、条件付きGO→conditional、
      NO-GO→nogo（懐疑役）、問題あり→issue、要確認→review、
      問題なし/該当なし→ok（パフォーマンス）、APPROVE→approve、
-     WARNING→warning、BLOCK→block（Reviewer）を使う
+     WARNING→warning、BLOCK→block（セルフレビュー）を使う
 -->
 <main>
   <header>
@@ -339,7 +340,7 @@
   </header>
 
   <section>
-    <h2>Reviewerの判定</h2>
+    <h2>セルフレビューの判定</h2>
     <div class="review-summary">
       <span class="review-badge approve">APPROVE</span>
       <span class="review-counts">修正済みBLOCK: <code>N</code>件 / 未対応のWARNING: <code>N</code>件</span>
@@ -350,14 +351,14 @@
       <h3><span class="finding-id">R1</span><span class="sev-badge mid">MEDIUM</span>ここに指摘の要約</h3>
       <div>
         <p class="field-label">問題・影響</p>
-        <p class="field-body">ここにReviewerの指摘内容と影響を書く</p>
+        <p class="field-body">ここにセルフレビューの指摘内容と影響を書く</p>
       </div>
       <div class="meta-row">
         <span><strong>根拠:</strong> HEAD:path/to/file.go:42</span>
       </div>
       <div>
         <p class="field-label">修正案</p>
-        <p class="field-body">ここにReviewerの修正案を書く</p>
+        <p class="field-body">ここにセルフレビューの修正案を書く</p>
       </div>
     </div>
     <!-- 未対応のWARNINGの数だけ.findingブロックを繰り返す -->

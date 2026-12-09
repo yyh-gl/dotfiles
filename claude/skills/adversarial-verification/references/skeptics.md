@@ -100,7 +100,7 @@ GO／条件付きGO／NO-GO／該当なしのいずれかと、理由を1行
 
 全体の判定（マージ可否の一言まとめ）は出さない。採否は人間が決める。
 
-dev-teamからこの共通手順を使う場合は、この構成のまま、Leadが統合HTML（`~/.claude/skills/dev-team/assets/review-report.html`）の敵対的検証セクションに載せる。
+dev-teamからこの共通手順を使う場合は、この構成のまま、dev-teamのメインセッションが統合HTML（`~/.claude/skills/dev-team/assets/review-report.html`）の敵対的検証セクションに載せる。
 
 ## 対象が大きすぎる場合
 
