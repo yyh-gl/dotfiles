@@ -212,6 +212,17 @@
     gap: 0.85rem;
   }
   .finding h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.6rem; }
+  .finding-check {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+  .finding.is-checked > *:not(h3) { display: none; }
+  .finding.is-checked .sev-badge,
+  .finding.is-checked .finding-category { display: none; }
+  .finding.is-checked h3 { color: var(--text-muted); text-decoration: line-through; }
   .sev-badge {
     font-size: 0.75rem;
     font-weight: 600;
@@ -300,6 +311,9 @@
   8. 懐疑役が対象を絞った場合（skeptics.md「対象が大きすぎる場合」）は、絞った旨を
      ヘッダーの.noteに追記する
   9. 判定バッジのクラスはGO/該当なし→go、条件付きGO→conditional、NO-GO→nogoを使う
+  10. 各.findingのh3先頭にある.finding-checkのチェックボックスはそのままにする
+      （チェックするとそのfindingがタイトルのみの表示に折り畳まれる。JS・CSSは
+      このテンプレートに既に組み込まれているため、指摘を追記するだけでよい）
 -->
 <main>
   <header>
@@ -333,7 +347,7 @@
     <h2>指摘（深刻度順）</h2>
 
     <div class="finding">
-      <h3><span class="sev-badge high">高</span>ここに指摘の要約</h3>
+      <h3><input type="checkbox" class="finding-check" aria-label="対応済みにする"><span class="sev-badge high">高</span>ここに指摘の要約</h3>
 
       <div>
         <p class="field-label">失敗シナリオ</p>
@@ -372,5 +386,12 @@
     </ul>
   </section>
 </main>
+<script>
+  document.querySelectorAll('.finding-check').forEach(function (checkbox) {
+    checkbox.addEventListener('change', function () {
+      this.closest('.finding').classList.toggle('is-checked', this.checked);
+    });
+  });
+</script>
 </body>
 </html>
