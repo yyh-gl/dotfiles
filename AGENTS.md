@@ -61,6 +61,8 @@ sbx cp pi/sbx-mixins/base/files/home/.pi/agent/keybindings.json <sandbox-name>:/
 
 `pi/skills/tdd/`は`claude/skills/tdd/`（SKILL.md・references/）の無変更のコピーである（Claude Code固有の記述がなく、`references/`の相対参照もPiが解決するため）。片方を変えたらもう片方も同じに変える。
 
+`pi/skills/dev-team/`・`pi/skills/performance-review/`・`pi/skills/adversarial-verification/`・`pi/skills/smart-commit/`は、`claude/skills/`の同名スキルをPi向けに書き換えた移植版である（`pi/skills/tdd/`と違い、無変更のコピーではない）。どちらかのワークフローを変えたら、もう片方にも同じ変更を反映する。意図的な差分（同じセッションで演じる懐疑役、PRを対象にしない、`.pi-reviews/`への出力、gitleaksなしなど）とTODOは`docs/pi-skills.md`を参照。
+
 `ask_user_question`（`pi/extensions/ask-user-question/`）は、Piに組み込みの質問UIがないためClaude CodeのAskUserQuestionの代わりとして自作したExtensionである。Claude版のskillをPiへ移すときは、ツール名（`AskUserQuestion` → `ask_user_question`）と、Piにない機能（Agentツールへの調査委譲・`plansDirectory`）の書き換えが必要になる。`model`・`effort`のfrontmatterはそのままPiでも使える（下記の`skill-subagent`拡張）。
 
 `skill-subagent`（`pi/extensions/skill-subagent/`）は、SKILL.mdのfrontmatterに`model`（`provider/model-id`形式。例: `anthropic/claude-opus-5-5`）または`effort`（`ThinkingLevel`の文字列。例: `xhigh`）があるskillを`/skill:<name> <args>`で明示的に呼び出したとき、そのskillを別プロセス（`pi --mode rpc --no-session`）のサブエージェントとして実行する汎用の仕組みである。他のskillをPiへ移植するときも、この2フィールドを足すだけで同じ仕組みに乗れる（最初の利用者は`pi/skills/ponder/SKILL.md`）。モデルが未解決・未認証のときは通常呼び出しにフォールバックする。決定事項・調査結果は`docs/plans/pi-skill-subagent.md`を参照。
