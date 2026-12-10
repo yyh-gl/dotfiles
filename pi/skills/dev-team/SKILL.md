@@ -9,7 +9,7 @@ description: 1つのセッションで計画・TDD実装・テスト監査・セ
 
 このスキルの相対パスは、このSKILL.mdがあるディレクトリ（dev-teamのディレクトリ）を起点にする。`../`で始まるパスは、skillsディレクトリにある別のスキル（`tdd`・`smart-commit`・`performance-review`・`adversarial-verification`）を指す。
 
-このスキルはsbx（Docker Sandbox）内のPiで動く前提で書いている。コンテナのネットワークはOpenRouterしか通らず、ホストのブラウザも開けない。ユーザーに実行を頼むコマンドは、「ホストの端末で実行するコマンド」として示す（作業ディレクトリと`.git`はホストと共有している）。
+このスキルはsbx（Docker Sandbox）内のPiで動く前提で書いている。コンテナのネットワークはOpenRouterしか通らず、ホストのブラウザも開けない。ユーザーに実行を頼むコマンドは、「ホストの端末で実行するコマンド」として示す（リポジトリのルートで起動している場合、作業ディレクトリと`.git`はホストと共有している。git worktreeやリポジトリのサブディレクトリで起動した場合は、コンテナ内でgitが使えない）。
 
 ユーザーへの確認には`ask_user_question`ツールを使う。ツールが使えない場合（UIのないモードで動いている場合）だけ、同じ形式（問い・選択肢・推奨）を通常のテキストで1問ずつ聞く。
 
@@ -77,7 +77,7 @@ Medium/Largeの重要な設計判断（自走して決めたものを含む）�
 
 ## Phase 2: 実装・監査・レビュー
 
-1. **記録**: `.dev-team/`がなければ作り、中身が`*`の1行だけの`.dev-team/.gitignore`がなければ、ほかのファイルより先に`write`ツールで書く（コンテナ内にはホストのグローバルgitignoreがないため。これで`.dev-team/`はディレクトリごとgitに無視され、誤ってコミットされない）。`.dev-team/`に以前の実行の`plan.md`・`plan-progress.md`・`test-list.md`・`review-report.html`・`adversarial-fixes.md`・`performance-fixes.md`・`skeptic-*.md`が残っていれば削除する（今回と無関係な古い内容を、存在するという理由だけで読み込んでしまうため。`.gitignore`は残し、`base-sha`・`request.md`は今回分で上書きするのでここでは消さない）。`git rev-parse HEAD`を`bash`で実行し、値を`write`ツールで`.dev-team/base-sha`に書く。ユーザーの依頼文の原文を`write`ツールで`.dev-team/request.md`に書く（作業中にユーザーが要件の追加・変更を明示的に指示したら、その原文を追記する）。外部のプランファイルを渡されたときは、そのパスと内容も`request.md`に書く。敵対的検証を実施するときの対象・主張、パフォーマンスレビューの文脈を用意するための記録で、実施するかどうかに関係なく毎回行う
+1. **記録**: `.dev-team/`がなければ作り、中身が`*`の1行だけの`.dev-team/.gitignore`がなければ、ほかのファイルより先に`write`ツールで書く（コンテナ内にはホストのグローバルgitignoreがないため。これで`.dev-team/`はディレクトリごとgitに無視され、誤ってコミットされない）。`.dev-team/`に以前の実行の`plan.md`・`plan-progress.md`・`test-list.md`・`review-report.html`・`adversarial-fixes.md`・`performance-fixes.md`・`skeptic-*.md`が残っていれば削除する（今回と無関係な古い内容を、存在するという理由だけで読み込んでしまうため。`.gitignore`は残し、`base-sha`・`request.md`は今回分で上書きするのでここでは消さない）。`git rev-parse HEAD`を`bash`で実行する。これが失敗したら（初回コミットがないリポジトリ）、`git commit --allow-empty -m "chore: initialize repository"`で空コミットを作ってから`git rev-parse HEAD`を実行し直す。値を`write`ツールで`.dev-team/base-sha`に書く。ユーザーの依頼文の原文を`write`ツールで`.dev-team/request.md`に書く（作業中にユーザーが要件の追加・変更を明示的に指示したら、その原文を追記する）。外部のプランファイルを渡されたときは、そのパスと内容も`request.md`に書く。敵対的検証を実施するときの対象・主張、パフォーマンスレビューの文脈を用意するための記録で、実施するかどうかに関係なく毎回行う
 2. `references/tdd-cycle.md`に従ってテストリスト作成・TDDサイクルを行う
 3. 実装のみモードでなければ、`references/test-audit.md`に従ってテスト監査を行う
 4. 実装のみモードでなければ、`references/self-review.md`に従ってセルフレビューを行う。BLOCKなら修正して3へ戻る（最大3回。それでもBLOCKならユーザーに状況を報告して判断を仰ぐ）
