@@ -20,7 +20,6 @@
     pkgs.kubectx
     pkgs.kubernetes-helm
     pkgs.lean4
-    pkgs.pi-coding-agent
     pkgs.nodejs_26
     pkgs.typescript-language-server
     pkgs.pnpm
@@ -32,6 +31,7 @@
   ] ++ pkgs.lib.optionals (mode == "hobby") [
     pkgs.bun
     pkgs.deno
+    pkgs.pi-coding-agent
     pkgs.python3Packages.markitdown
   ];
 

@@ -8,8 +8,9 @@
       cleanup = "zap";
     };
     taps = [
-      "docker/tap"
       "songmu/tap"
+    ] ++ lib.optionals (mode == "hobby") [
+      "docker/tap"
     ];
     brews = [
       "deck"
@@ -23,7 +24,6 @@
       "font-ricty-diminished"
       "1password"
       "docker-desktop"
-      "docker/tap/sbx"
       "figma"
       "google-chrome"
       "google-drive"
@@ -43,6 +43,7 @@
     ] ++ lib.optionals (mode == "hobby") [
       "adobe-acrobat-reader"
       "discord"
+      "docker/tap/sbx"
       "godot"
       "tailscale-app"
     ];
