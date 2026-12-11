@@ -212,17 +212,6 @@
     gap: 0.85rem;
   }
   .finding h3 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.6rem; }
-  .finding-check {
-    width: 1.1em;
-    height: 1.1em;
-    flex-shrink: 0;
-    cursor: pointer;
-    accent-color: var(--accent);
-  }
-  .finding.is-checked > *:not(h3) { display: none; }
-  .finding.is-checked .sev-badge,
-  .finding.is-checked .finding-category { display: none; }
-  .finding.is-checked h3 { color: var(--text-muted); text-decoration: line-through; }
   .sev-badge {
     font-size: 0.75rem;
     font-weight: 600;
@@ -270,6 +259,44 @@
   ul.unbroken { margin: 0; padding-left: 1.3em; font-size: 0.95rem; }
   ul.unbroken li { margin-bottom: 0.4em; }
   ul.unbroken li::marker { color: var(--accent); }
+
+  /* ---- 確認済みトグル（GitHubのPRレビュー画面の「Viewed」に相当） ----
+     6つのレビューHTMLテンプレートで同一に保つ（scripts/checks/agent-config.test.tsで検証） */
+  .review-progress {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.5rem 0;
+    background: var(--bg);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .review-progress[hidden] { display: none; }
+  .review-progress progress { width: 12rem; height: 0.5rem; accent-color: var(--accent); }
+  .finding-viewed {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35em;
+    flex-shrink: 0;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.15em 0.6em;
+    cursor: pointer;
+    user-select: none;
+  }
+  .finding-check { margin: 0; width: 1em; height: 1em; cursor: pointer; accent-color: var(--accent); }
+  .finding.is-checked { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .finding.is-checked > *:not(h3) { display: none; }
+  .finding.is-checked h3 { color: var(--text-muted); }
+  .finding.is-checked .finding-viewed { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 </style>
 </head>
 <body>
@@ -292,11 +319,13 @@
   7. 懐疑役が対象を絞った場合（skeptics.md「対象が大きすぎる場合」）は、絞った旨を
      ヘッダーの.noteに追記する
   8. 判定バッジのクラスはGO/該当なし→go、条件付きGO→conditional、NO-GO→nogoを使う
-  9. 各.findingのh3先頭にある.finding-checkのチェックボックスはそのままにする
-     （チェックするとそのfindingがタイトルのみの表示に折り畳まれる。JS・CSSは
-     このテンプレートに既に組み込まれているため、指摘を追記するだけでよい）
+  9. 各.findingのh3末尾にある.finding-viewed（「確認済み」チェックボックス）と、
+     main先頭の.review-progress（進捗）はそのまま残す。チェックするとそのfindingが
+     見出し行だけに折り畳まれる。進捗の件数は読み込み時にJSが.finding-checkの数から
+     数えるので、手で書かない。JS・CSSは組み込み済みのため、指摘を追記するだけでよい
 -->
 <main>
+  <p class="review-progress" hidden><span class="review-progress-count"></span><progress value="0" max="1"></progress></p>
   <header>
     <span class="scope">敵対的検証: ここに対象の説明（ブランチ名・コミット範囲）</span>
     <h1>ここに対象の説明（<code>BASEの短SHA</code>...<code>HEADの短SHA</code>）</h1>
@@ -329,7 +358,7 @@
     <h2>指摘（深刻度順）</h2>
 
     <div class="finding">
-      <h3><input type="checkbox" class="finding-check" aria-label="対応済みにする"><span class="sev-badge high">高</span>ここに指摘の要約</h3>
+      <h3><span class="sev-badge high">高</span>ここに指摘の要約<label class="finding-viewed"><input type="checkbox" class="finding-check">確認済み</label></h3>
 
       <div>
         <p class="field-label">失敗シナリオ</p>
@@ -364,11 +393,30 @@
   </section>
 </main>
 <script>
-  document.querySelectorAll('.finding-check').forEach(function (checkbox) {
-    checkbox.addEventListener('change', function () {
-      this.closest('.finding').classList.toggle('is-checked', this.checked);
+  (function () {
+    var checks = document.querySelectorAll('.finding-check');
+    var progress = document.querySelector('.review-progress');
+    function sync(checkbox) {
+      checkbox.closest('.finding').classList.toggle('is-checked', checkbox.checked);
+    }
+    function update() {
+      if (!progress) return;
+      var done = document.querySelectorAll('.finding-check:checked').length;
+      progress.hidden = checks.length === 0;
+      progress.querySelector('.review-progress-count').textContent = done + '/' + checks.length + '件確認済み';
+      progress.querySelector('progress').max = Math.max(checks.length, 1);
+      progress.querySelector('progress').value = done;
+    }
+    checks.forEach(function (checkbox) {
+      // ブラウザが再読み込み時にチェック状態を復元した場合も、折り畳みと件数を合わせる
+      sync(checkbox);
+      checkbox.addEventListener('change', function () {
+        sync(this);
+        update();
+      });
     });
-  });
+    update();
+  })();
 </script>
 </body>
 </html>

@@ -229,3 +229,57 @@ describe("root CLAUDE.md/AGENTS.md doc references resolve", () => {
     }
   });
 });
+
+// レビューHTMLの指摘カードに付ける「確認済み」トグル（GitHubのPRレビュー画面のViewed相当）。
+// 同じCSS・JSを6つのテンプレートにコピーしているので、ずれないようにここで固定する
+describe("review report templates: 確認済みトグル", () => {
+  const templates = ["claude", "pi"].flatMap((agent) =>
+    [
+      "adversarial-verification/assets/template.html",
+      "performance-review/assets/template.html",
+      "dev-team/assets/review-report.html",
+    ].map((path) => `${agent}/skills/${path}`),
+  );
+  const html = Object.fromEntries(templates.map((path) => [path, read(path)]));
+  const script = (src: string) => src.match(/<script>([\s\S]*?)<\/script>/)?.[1].trim() ?? "";
+  const toggleCss = (src: string) =>
+    src.match(/\/\* ---- 確認済みトグル[\s\S]*?(?=\n {2}\/\* ----|\n<\/style>)/)?.[0] ?? "";
+
+  test("every template carries the same non-empty script", () => {
+    for (const path of templates) {
+      expect(script(html[path])).not.toBe("");
+      expect(script(html[path])).toBe(script(html[templates[0]]));
+    }
+  });
+
+  test("every template carries the same non-empty toggle CSS block", () => {
+    for (const path of templates) {
+      expect(toggleCss(html[path])).not.toBe("");
+      expect(toggleCss(html[path])).toBe(toggleCss(html[templates[0]]));
+    }
+  });
+
+  test("every template has exactly one progress element", () => {
+    for (const path of templates) {
+      expect(html[path].match(/class="review-progress"/g)?.length).toBe(1);
+    }
+  });
+
+  test("every finding heading ends with the 確認済み checkbox", () => {
+    for (const path of templates) {
+      const headings = [...html[path].matchAll(/<div class="finding">\s*<h3>(.*?)<\/h3>/g)].map((m) => m[1]);
+      expect(headings.length).toBeGreaterThan(0);
+      for (const heading of headings) {
+        expect(heading).toMatch(
+          /<label class="finding-viewed"><input type="checkbox" class="finding-check">確認済み<\/label>$/,
+        );
+      }
+    }
+  });
+
+  // dev-teamは採否の質問でA1/P1/R1のIDを指定させるため、折り畳んでもIDと深刻度は見せる
+  test("collapsing keeps the finding id and severity badge visible", () => {
+    const css = toggleCss(html[templates[0]]);
+    expect(css).not.toMatch(/is-checked[^{]*(\.finding-id|\.sev-badge)[^{]*\{[^}]*display:\s*none/);
+  });
+});
