@@ -30,7 +30,7 @@ macOS向けのdotfiles。Nix（nix-darwin + home-manager）で宣言的に管理
 ## Repository Structure
 
 - `nix/`: nix-darwin（システム設定・Homebrew）とhome-manager（dotfileの配置・zsh・パッケージ）
-- `bin/`: セットアップ用スクリプト（`init.sh`・`install-nix.sh`・`manual.sh`）
+- `bin/`: セットアップ用スクリプト（`init.sh`・`install-nix.sh`・`install-kiritoru.sh`・`manual.sh`）
 - `claude/`: Claude Codeの設定（managed settings・agents・skills・hooks・mods）
 - `codex/`: Codexの設定（requirements・managed config）
 - `docs/`: 設計メモ（`docs/codex-sandbox.md`など）

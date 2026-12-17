@@ -54,10 +54,12 @@ nix-apply-hobby: check-nix-tracked # Apply Nix configuration (hobby mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-hobby
 	@# 1Password CLIのdesktop app統合（biometric認可）はsudo経由では動かないため、sudoを外して実行する
 	./bin/import-secrets.sh
+	./bin/install-kiritoru.sh
 
 .PHONY: nix-apply-work
 nix-apply-work: check-nix-tracked # Apply Nix configuration (work mode)
 	sudo darwin-rebuild switch --flake .#yyh-gl-mac-work
+	./bin/install-kiritoru.sh
 
 .PHONY: nix-update
 nix-update: # Update tools on Nix

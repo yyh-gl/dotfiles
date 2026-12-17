@@ -16,10 +16,14 @@ macOS dotfiles repository. Manages shell configs, tool settings, and setup scrip
 
 `make init-hobby` or `make init-work` (`bin/init.sh` → `bin/install-nix.sh` → first nix-darwin switch) → `make build-hobby` or `make build-work` → runs in order:
 
-1. `make nix-apply-hobby` or `make nix-apply-work` — Apply Nix configuration
+1. `make nix-apply-hobby` or `make nix-apply-work` — Apply Nix configuration, then build and install KiriToru (`bin/install-kiritoru.sh`; see below)
 2. `bin/manual.sh` — Print the remaining manual steps
 
 Secrets and SSH configs are managed separately via Nix + 1Password (see below).
+
+### KiriToru
+
+[KiriToru](https://github.com/yyh-gl/KiriToru)は自作のmacOS用スクリーンショットアプリ（Swift/SwiftPM、ビルド済み配布物なし）。SwiftPM/swiftc/codesignがmacOSネイティブに依存しNixでのビルドが難しいため、`nix/`では管理せず`bin/install-kiritoru.sh`が`$HOME/.local/share/kiritoru/src`へclone/fetchし、`scripts/build.sh`でビルドして`/Applications/KiriToru.app`へインストールする独立スクリプトにしている。home-manager activationに置かないのは、コード署名がログインキーチェーンを読むため（1Password `op`コマンドと同じ理由でsudo配下のactivationでは失敗しうる。上の「1Password Secrets Management」を参照）。冪等性はビルド済みcommitと署名identityを`$HOME/.local/share/kiritoru/.built-commit`に記録して判定している。署名証明書（`KiriToru`、1Passwordでは管理せずKeychain Accessで手動作成。手順は`bin/manual.sh`）が見つからない場合はアドホック署名にフォールバックする。
 
 ### Config Copy Strategy
 
