@@ -51,7 +51,6 @@
       "1Password for Safari" = 1569813296;
       "Kindle"               = 302584613;
       "LINE"                 = 539883307;
-      "Skitch"               = 425955336;
     };
   };
 }
