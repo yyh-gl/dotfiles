@@ -24,6 +24,7 @@ Piは常にsbx（Docker Sandbox）のコンテナ内で動く（AGENTS.mdの「P
 ## dev-team
 
 - 敵対的検証は、懐疑役3体をサブエージェントとして並列に起動する代わりに、同じセッションがパフォーマンス監査のあとに3観点を順に演じる。各観点の結果は`.dev-team/skeptic-claims.md`・`skeptic-breakage.md`・`skeptic-operations.md`に書く。統合HTMLと最終報告に「作成時の文脈から独立していない」と明記し、独立した検証が必要なら新しいPiセッションで`/skill:adversarial-verification`を実行するよう案内する
+- プラン作成（Medium・Large）は、Claude版がSkillツールで`ponder`を呼び出すのに対し、Piの`skill-subagent`拡張はユーザーがテキストで明示入力した`/skill:<name>`だけを検出して別プロセスのサブエージェントを起動する仕組み（`pi.on("input", ...)`）で、dev-teamのフロー内からエージェントが動的に呼び出す経路がない。そのため懐疑役と同じ対処で、同じセッションが`../ponder/SKILL.md`を読み込んで指示どおりに演じる（`references/plan.md`の「ponderへの委譲」）
 - 記録の最初に`.dev-team/.gitignore`（中身は`*`）を作る
 - `references/self-review.md`の実機確認は、Claude Codeに組み込みの`run`スキル（移植元のソースがない）の代わりに、`bash`でCLI・サーバーを動かす手順を書いている。ブラウザの画面は未実施にする
 - コミットが失敗したら（コンテナ内でgitの身元が未設定など）止まって報告する
