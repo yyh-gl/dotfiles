@@ -26,7 +26,7 @@ gh pr view <n> --json headRefOid,state -q '.headRefOid + " " + .state'
 
 ## 3. 既存のpendingレビューを確認する
 
-GitHubでは、1人のユーザーが1つのPRに持てるpendingレビューは1つまで。既にあると作成に失敗する。
+GitHubの画面では、1人のユーザーが1つのPRに持てる下書きレビューは1つまでで、既にあるとAPIでの作成も失敗すると考えられる（公式ドキュメントに明記はない）。作成を試す前に確かめる。
 
 ```bash
 gh api repos/<owner>/<repo>/pulls/<n>/reviews --paginate --jq 'map(select(.state == "PENDING").id)'
