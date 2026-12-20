@@ -19,6 +19,8 @@ disable-model-invocation: true
 
 Step 5（HTML出力・PRコメント案）はこのスキル固有で、dev-teamスキルから`references/skeptics.md`を使う場合はStep 5全体を行わない。ただし、そのうち「コード抜粋を切り出す」「HTMLに書き出す」の2節の手順だけは、dev-teamのメインセッションが統合HTML（`~/.claude/skills/dev-team/assets/review-report.html`）の敵対的検証セクションに載せる際に使う。PRコメント案の位置決定・ファイル名の規則・ターミナルへの要約は適用しない。
 
+`/pr-review`（`~/.claude/skills/pr-review/SKILL.md`）は、Step 1の「PRの場合」「コミットの用意と差分の確認」「主張を集める」と、Step 5の「PRコメント案を作る」をそのまま参照している。これらの節を変えるときは、そちらへの影響も確認する。
+
 ## Step 1: 対象を解決する
 
 引数を次のとおり解釈する。

@@ -23,6 +23,8 @@ PR・ブランチ・コミット範囲の差分を、パフォーマンスの観
 
 dev-teamスキルから使う場合（メインセッションが自分で監査する場合）は、Step 1・Step 5を行わない。対象解決はdev-teamがチーム開始時点からの差分を使い、HTML出力はdev-teamの統合HTML（`dev-team/assets/review-report.html`）に委ねるため。PRコメント案はdev-teamでは作らない。
 
+`/pr-review`（`~/.claude/skills/pr-review/SKILL.md`）は、Step 5の「PRコメント案を作る」の文面の規則を参照している。この節を変えるときは、そちらへの影響も確認する。
+
 ## Step 1: 対象を解決する
 
 引数を次のとおり解釈する。

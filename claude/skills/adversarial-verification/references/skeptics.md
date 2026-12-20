@@ -1,6 +1,6 @@
 # 懐疑役による敵対的検証（共通手順）
 
-このファイルは`/adversarial-verification`とdev-teamスキル（`~/.claude/skills/dev-team/SKILL.md`）の両方から参照される。対象（`BASE`・`HEAD`と差分の取得方法）と「作者の主張」の中身は呼び出し元が用意し、ここでは懐疑役の起動以降の共通手順だけを定める。
+このファイルは`/adversarial-verification`・dev-teamスキル（`~/.claude/skills/dev-team/SKILL.md`）・`/pr-review`（`~/.claude/skills/pr-review/SKILL.md`）から参照される。対象（`BASE`・`HEAD`と差分の取得方法）と「作者の主張」の中身は呼び出し元が用意し、ここでは懐疑役の起動以降の共通手順だけを定める。
 
 ## 懐疑役を起動する
 
