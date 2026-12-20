@@ -53,6 +53,10 @@ Piは常にsbx（Docker Sandbox）のコンテナ内で動く（AGENTS.mdの「P
 - `.dev-team/`・`.pi-reviews/`・`docs/plans/`配下は、未追跡として見えていてもコミット対象から外す（`docs/plans/`はホストのグローバルgitignoreの対象だが、サンドボックス作成後に新しく作られたファイルにはその無視判定が適用されないため、コンテナ内では未追跡として見える）
 - コミットが失敗したら止まって報告する
 
+## pr-review（移植していない）
+
+`claude/skills/pr-review/`はPiに移植していない。懐疑役をサブエージェントとして並列に起動することと、`gh`でPRを取得してpendingレビューを作ることが前提で、どちらもsbx内では動かないため（下のTODOの3・4がそろえば移植を検討する）。そのため、Claude版の`adversarial-verification`（`SKILL.md`・`references/skeptics.md`）・`performance-review`（`SKILL.md`・`references/audit.md`）・`dev-team/references/self-review.md`にある「`/pr-review`から参照される」旨の注記は、Pi版には書いていない（意図的な差分）。
+
 ## 後で強化すること（TODO）
 
 1. **Pi版smart-commitのgitleaks**: 機械チェックを戻す。pi-kitイメージにgitleaksがあるかを確かめ、なければsbxへの導入方法（mixinなど）を検討する
