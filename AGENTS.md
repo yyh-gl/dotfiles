@@ -51,6 +51,10 @@ Secrets managed by Nix home-manager via 1Password (`nix/home/secrets.nix`):
 
 sandbox・permissionsなどの設定は、Claude Code（`claude/managed-settings.json`）とCodex（`codex/requirements.toml`・`codex/managed_config.toml`）の両方に置いている。**ClaudeまたはCodexの設定を変更するときは、必ず両方について変更する**。対応関係と、揃えられない点（意図的な差分）は`docs/codex-sandbox.md`を参照。この対応関係は`make check-agent-config`（`scripts/checks/agent-config.test.ts`）で検証しており、揃えずに変更すると落ちる。
 
+### design-principlesスキル
+
+`claude/skills/design-principles/`は、`/ponder`・dev-teamがAIの設計案とユーザーの判断が食い違った事例を記録し、複数の事例をまとめて原則に蒸留するスキル（`/design-principles`で手動起動）。記録と原則は`~/.local/share/design-principles/`に保存し、dotfiles（PUBLICリポジトリ）には置かない。リポジトリをまたいで効かせたい設計の考え方はこのスキルの原則に、そのリポジトリだけの事情はmemoryやそのリポジトリの`AGENTS.md`に書く。
+
 ### Pi
 
 `pi/skills/*`・`pi/extensions/*`の各ディレクトリは、`nix/home/pi.nix`が`builtins.readDir`で列挙して`~/.pi/agent/{skills,extensions}/<名前>`へ個別にsymlinkする。ディレクトリを追加・削除しても`pi.nix`自体は変更しなくてよい。**ただしこのsymlinkはホスト上で直接Piを動かす場合の配置先であり、下記のとおりPiは常にsbxのコンテナ内で動くため、このsymlink自体はコンテナからは見えない**（コンテナへの実際の受け渡しは`pi()`関数内の追加workspaceマウントが担う）。
