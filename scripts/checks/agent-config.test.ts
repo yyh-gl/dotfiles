@@ -142,6 +142,21 @@ describe("design-principlesスキル: 記録と原則の保存先", () => {
     expect(allow).toContain(`Edit(${STORE}/**)`);
     expect(allow).toContain(`Read(${STORE}/**)`);
   });
+
+  const referencePath = "claude/skills/design-principles/references/apply-and-record.md";
+
+  test("the shared reference file exists", () => {
+    read(referencePath);
+  });
+
+  test("ponder and dev-team both reference it", () => {
+    expect(read("claude/skills/ponder/SKILL.md")).toContain(referencePath);
+    expect(read("claude/skills/dev-team/SKILL.md")).toContain(referencePath);
+  });
+
+  test("the store path in the reference file matches the permissions.allow path", () => {
+    expect(read(referencePath)).toContain(STORE);
+  });
 });
 
 describe("CLAUDE_CODE_PLUGIN_DIRS ⇄ claude/mods/*", () => {
