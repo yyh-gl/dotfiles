@@ -134,6 +134,16 @@ describe("claude/managed-settings.json ⇄ codex/*.toml parity (docs/codex-sandb
   });
 });
 
+describe("design-principlesスキル: 記録と原則の保存先", () => {
+  const STORE = "~/.local/share/design-principles";
+
+  test("Edit and Read on the store are pre-approved", () => {
+    const allow = claudeSettings.permissions.allow as string[];
+    expect(allow).toContain(`Edit(${STORE}/**)`);
+    expect(allow).toContain(`Read(${STORE}/**)`);
+  });
+});
+
 describe("CLAUDE_CODE_PLUGIN_DIRS ⇄ claude/mods/*", () => {
   test("every mod directory with a plugin.json is listed, and nothing extra is", () => {
     const listed = new Set(

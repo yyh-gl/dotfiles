@@ -91,7 +91,9 @@
       "WebFetch(domain:irbank.net)",
       "Read(~/.zshrc)",
       "Read(~/.claude/skills/**)",
-      "Read(~/.claude/agents/**)"
+      "Read(~/.claude/agents/**)",
+      "Read(~/.local/share/design-principles/**)",
+      "Edit(~/.local/share/design-principles/**)"
     ],
     "deny": [
       "Bash(git push*)",
