@@ -2,17 +2,28 @@
 
 このファイルは`/ponder`（`~/.claude/skills/ponder/SKILL.md`）・dev-teamスキル（`~/.claude/skills/dev-team/SKILL.md`）から参照される。蒸留（記録を原則にまとめる作業）は`~/.claude/skills/design-principles/SKILL.md`が行う。このファイルだけを読んで、記録の作成から案内までを実行できる。
 
-保存先は`~/.local/share/design-principles/`（`principles.md`・`records/`）。dotfilesはPUBLICリポジトリで、`~/.claude/`配下はClaude Codeの保護対象のため、ここには置かない。読み書きは`claude/managed-settings.json`の`permissions.allow`で事前承認されている。
+- **原則**: `~/.claude/skills/principle-<id>/SKILL.md`（1原則1ファイル）。ここからは読むだけで、書き換えは蒸留が行う。`disable-model-invocation: true`なので、スキル一覧には出ない。下の手順でファイルとして読む
+- **記録**: `~/workspaces/github.com/yyh-gl/dotfiles/design-principles-records/`。dotfilesはPUBLICリポジトリなので、ここはgitの無視対象にしている。どのリポジトリで作業していても、この絶対パスに書く。書き込みは`claude/managed-settings.json`の`permissions.allow`で事前承認されている（読み込みはgrepで行い、蒸留はdotfilesの作業ディレクトリ内で実行するため、別途の承認は要らない）
 
 ## 1. 読む（設計の開始時）
 
-`~/.local/share/design-principles/principles.md`を読む。ファイルがなければ、何も言わずに通常どおり進める（この仕組みがまだ使われていないだけで、エラーではない）。同じセッションで既に読んでいれば読み直さない。コンテキスト圧縮のあとで内容が見当たらなければ読み直す。
+次のコマンドで索引を作る。`description`には、その原則をどんな場面で使うかが1行で書いてある。
 
-読んだ原則は、「2. 効かせる」に従って以降の設計に使う。
+```sh
+grep -H '^description:' ~/.claude/skills/principle-*/SKILL.md
+```
+
+- リーフはシンボリックリンクなので、`find -type f`や`rg`の再帰検索では見つからない。上のようにパスを展開して渡す
+- 一致するファイルがない（`no matches found`などのエラーになる）ときは、何も言わずに通常どおり進める（原則がまだないだけで、エラーではない）
+- 同じセッションで既に索引を作っていれば作り直さない。コンテキスト圧縮のあとで内容が見当たらなければ作り直す
+
+この時点では、リーフの全文は読まない。
 
 ## 2. 効かせる
 
-原則に沿った案を推奨にし、「原則`<id>`による」と根拠を示したうえで質問する。原則があるからといって質問を省かない。
+設計の分岐に索引の場面が当てはまったら、そのリーフの全文をReadツールで読んでから使う。索引には原則の中身・理由・例外がないため、索引だけで原則を適用・引用しない。
+
+読んだ原則に沿った案を推奨にし、「原則`<id>`による」と根拠を示したうえで質問する（`<id>`はディレクトリ名から`principle-`を除いたもの）。例外に当てはまるときは使わない。原則があるからといって質問を省かない。
 
 - ponderのインタビューでは、各質問の推奨の説明に根拠の原則を添える
 - dev-teamが自走する判断（`~/.claude/skills/dev-team/references/plan.md`の「自走してよい」）では、原則に沿って選び、最終報告の「重要な設計判断」に根拠の原則を書く
@@ -33,7 +44,7 @@
 
 ### 記録の作り方
 
-`~/.local/share/design-principles/records/YYYY-MM-DD-<英小文字kebab-caseの要約>.md`にWriteツールで書く。
+`~/workspaces/github.com/yyh-gl/dotfiles/design-principles-records/YYYY-MM-DD-<英小文字kebab-caseの要約>.md`にWriteツールで書く。
 
 ```markdown
 ---
@@ -74,6 +85,10 @@ contradicts: <覆した原則のID。なければ空>
 2. 1回の`AskUserQuestion`で理由を聞く。各質問にAIが考えた理由の候補を選択肢として示し、「記録しなくてよい」も選べるようにする
 3. 回答があったものだけ、上の「記録の作り方」に従って記録する。候補から選ばれたものは「提示した選択肢から選択」と書き、Otherの自由記述は原文のまま書く
 4. 記録した件のファイル名と要約を報告する
-5. `~/.local/share/design-principles/records/`の`status: pending`のファイルを数え、5件以上なら次を1行添える:
+5. `status: pending`の記録を数え、5件以上なら次を1行添える（`rg`は無視対象のファイルを飛ばすので、`grep`にパスを展開して渡す）:
+
+   ```sh
+   grep -l '^status: pending' ~/workspaces/github.com/yyh-gl/dotfiles/design-principles-records/*.md
+   ```
 
    > 未蒸留の記録が○件あります。`/design-principles`で原則にまとめられます。

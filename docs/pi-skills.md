@@ -31,7 +31,7 @@ Piは常にsbx（Docker Sandbox）のコンテナ内で動く（AGENTS.mdの「P
 - `references/test-audit.md`はClaude版と同一
 - `disable-model-invocation`のdescription（Mediumで敵対的検証を提案する理由）は、Claude版の「懐疑役3体がopusで動くため、通常レビューの3〜10倍のトークンを使う」から「3観点を同じセッションで順に行うため、通常のレビューの数倍のトークンとコンテキストを使い、長いループでは圧縮が起きやすい」に書き換えている
 - `git rev-parse HEAD`が失敗する（初回コミットがないリポジトリ）場合は、`git commit --allow-empty`で空コミットを作ってから記録し直す
-- Claude版が参照する`design-principles`スキル（原則の読み込み・食い違いの記録）は、Pi版には組み込んでいない（意図的な差分）。保存先`~/.local/share/design-principles/`はホスト側のディレクトリで、Piが動くDocker Sandboxのコンテナからは見えないため
+- Claude版が参照する`design-principles`スキル（原則の読み込み・食い違いの記録）は、Pi版には組み込んでいない（意図的な差分）。Piが動くDocker Sandboxのコンテナから見えるのは、起動したディレクトリと`pi/skills`・`pi/extensions`だけで、ほかのリポジトリで起動すると、原則（`claude/skills/principle-*/`）も記録（`design-principles-records/`）も見えないため。dotfilesで起動したときは両方とも見えるが、Pi版のスキルは参照しない
 
 ## performance-review
 
@@ -65,4 +65,4 @@ Piは常にsbx（Docker Sandbox）のコンテナ内で動く（AGENTS.mdの「P
 3. **独立した懐疑役**: Pi公式のsubagent例のextension（`examples/extensions/subagent/`。並列実行は最大8タスク・同時4）を取り込み、懐疑役を別プロセスで並列に動かす
 4. **PRを対象にする機能**: sbxでの`gh`の導入・認証とGitHubへの通信許可を用意し、PRの対象解決とPRコメント案を戻す
 5. **git worktree・サブディレクトリでの起動**: `pi()`がマウントするのは起動時の`$PWD`だけで、worktreeの`.git`（親リポジトリの`.git/worktrees/<name>`を指すファイル）やリポジトリのサブディレクトリの親`.git`は解決できない（[Docker Sandboxesのgitワークフロー](https://docs.docker.com/ai/sandboxes/workflows/git/)で確認済み）。現状は各スキルの記述で注意を促すだけで、技術的な対処（親リポジトリ・gitdirの追加マウントなど）はしていない
-6. **design-principlesの移植**: `pi()`関数に`~/.local/share/design-principles`を読み書き可能な追加workspaceとしてマウントし、既存の`pi-*`サンドボックスをすべて`sbx rm -f`で作り直す必要がある。OpenRouter経由のモデルに他プロジェクトの設計の背景が渡ることの是非も、移植前に判断する。Claude版で役に立つと確かめてから着手する
+6. **design-principlesの移植**: 原則の索引を読んで該当するリーフだけを開く手順をPi版のponder・dev-teamに加える。`pi()`関数に、原則（読み取り専用）と`design-principles-records/`（読み書き可能）を追加workspaceとしてマウントし、既存の`pi-*`サンドボックスをすべて`sbx rm -f`で作り直す必要がある。OpenRouter経由のモデルに他プロジェクトの設計の背景が渡ることの是非も、移植前に判断する。Claude版で役に立つと確かめてから着手する

@@ -6,3 +6,5 @@ claude/mods/*/.claude-plugin/types/
 
 .dev-team/
 __pycache__/
+
+/design-principles-records/

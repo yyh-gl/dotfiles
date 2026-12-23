@@ -134,13 +134,30 @@ describe("claude/managed-settings.json ⇄ codex/*.toml parity (docs/codex-sandb
   });
 });
 
-describe("design-principlesスキル: 記録と原則の保存先", () => {
-  const STORE = "~/.local/share/design-principles";
+describe("design-principlesスキル: 記録の保存先", () => {
+  const RECORDS_DIR = "design-principles-records";
+  const STORE = `~/workspaces/github.com/yyh-gl/dotfiles/${RECORDS_DIR}`;
+  const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: ROOT });
 
-  test("Edit and Read on the store are pre-approved", () => {
+  // ponder・dev-teamは他リポジトリから新しい記録をWriteツールで書く。Edit(...)のallowはWriteツールにも効き、
+  // sandboxの書き込み許可も広げる（別リポジトリでは"."がこのパスを含まないため必須）
+  test("Edit on the store is pre-approved", () => {
     const allow = claudeSettings.permissions.allow as string[];
     expect(allow).toContain(`Edit(${STORE}/**)`);
-    expect(allow).toContain(`Read(${STORE}/**)`);
+  });
+
+  // 記録をReadツールで読むのは蒸留（design-principles/SKILL.md）だけで、必ずdotfilesの作業ディレクトリ内
+  // （プロジェクト内）で実行する。プロジェクト内のReadに明示ルールは要らない（既存のallowにも例がない）
+  test("Read on the store has no separate allow rule (reads happen inside this project)", () => {
+    const allow = claudeSettings.permissions.allow as string[];
+    expect(allow).not.toContain(`Read(${STORE}/**)`);
+  });
+
+  // 記録には他プロジェクトの設計の背景が入る。このリポジトリはPUBLICなので、コミットさせない
+  test("records are ignored by the repo's own .gitignore and none is tracked", () => {
+    const ignored = git("check-ignore", "-v", `${RECORDS_DIR}/example.md`);
+    expect(ignored.stdout.toString()).toStartWith(".gitignore:");
+    expect(git("ls-files", RECORDS_DIR).stdout.toString()).toBe("");
   });
 
   const referencePath = "claude/skills/design-principles/references/apply-and-record.md";
@@ -154,9 +171,51 @@ describe("design-principlesスキル: 記録と原則の保存先", () => {
     expect(read("claude/skills/dev-team/SKILL.md")).toContain(referencePath);
   });
 
-  test("the store path in the reference file matches the permissions.allow path", () => {
-    expect(read(referencePath)).toContain(STORE);
+  test("the skill and its reference file point to the store, and nothing points to the old one", () => {
+    const skillDocs = [referencePath, "claude/skills/design-principles/SKILL.md"].map(read);
+    for (const doc of skillDocs) expect(doc).toContain(STORE);
+
+    const oldStore = "~/.local/share/design-principles";
+    for (const text of [...skillDocs, JSON.stringify(claudeSettings)]) {
+      expect(text).not.toContain(oldStore);
+    }
   });
+});
+
+describe("claude/skills/principle-*: 蒸留した原則", () => {
+  const leaves = readdirSync(join(ROOT, "claude/skills")).filter((d) => d.startsWith("principle-"));
+
+  for (const dir of leaves) {
+    const [, frontmatter = "", body = ""] =
+      read(`claude/skills/${dir}/SKILL.md`).match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/) ?? [];
+    const meta = Bun.YAML.parse(frontmatter) as Record<string, unknown>;
+
+    // 付け忘れると、descriptionが全セッションのスキル一覧に載ってしまう
+    test(`${dir}: is never offered for automatic invocation`, () => {
+      expect(meta["disable-model-invocation"]).toBe(true);
+    });
+
+    test(`${dir}: name matches its directory`, () => {
+      expect(meta.name).toBe(dir);
+    });
+
+    // ponder・dev-teamは`grep '^description:'`の1行だけを索引として読む
+    test(`${dir}: the description line alone carries the whole description`, () => {
+      const line = frontmatter.match(/^description:.*$/m)?.[0] ?? "";
+      const fromLine = (Bun.YAML.parse(line) as Record<string, unknown> | null)?.description;
+      expect(fromLine).toBeString();
+      expect(fromLine).not.toBe("");
+      expect(fromLine).toBe(meta.description);
+    });
+
+    // 根拠（記録のファイル名）はPUBLICリポジトリに出さない。適用はdescriptionと二重に書かない
+    test(`${dir}: body states the reason and exceptions only`, () => {
+      expect(body).toMatch(/^# .+$/m);
+      expect(body).toMatch(/^- 理由: .+$/m);
+      expect(body).toMatch(/^- 例外: .+$/m);
+      expect(body).not.toMatch(/^- (根拠|適用):/m);
+    });
+  }
 });
 
 describe("CLAUDE_CODE_PLUGIN_DIRS ⇄ claude/mods/*", () => {

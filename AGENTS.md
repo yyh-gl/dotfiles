@@ -53,7 +53,12 @@ sandbox・permissionsなどの設定は、Claude Code（`claude/managed-settings
 
 ### design-principlesスキル
 
-`claude/skills/design-principles/`は、`/ponder`・dev-teamがAIの設計案とユーザーの判断が食い違った事例を記録し、複数の事例をまとめて原則に蒸留するスキル（`/design-principles`で手動起動）。記録と原則は`~/.local/share/design-principles/`に保存し、dotfiles（PUBLICリポジトリ）には置かない。リポジトリをまたいで効かせたい設計の考え方はこのスキルの原則に、そのリポジトリだけの事情はmemoryやそのリポジトリの`AGENTS.md`に書く。
+`claude/skills/design-principles/`は、`/ponder`・dev-teamがAIの設計案とユーザーの判断が食い違った事例を記録し、複数の事例をまとめて原則に蒸留するスキル（`/design-principles`で手動起動）。
+
+- 原則: 1原則1スキルの`claude/skills/principle-<id>/`としてコミットする。`disable-model-invocation: true`を付けてスキル一覧には載せず、ponder・dev-teamが配備後の`description`を索引として読み、場面が当てはまるものだけ全文を開く。蒸留した内容は`make nix-apply-*`のあとに効く
+- 記録: 他プロジェクトの設計の背景を含むため、gitの無視対象の`design-principles-records/`に置き、コミットしない。PC間では共有されず、`git clean -x`で消える
+
+リポジトリをまたいで効かせたい設計の考え方はこのスキルの原則に、そのリポジトリだけの事情はmemoryやそのリポジトリの`AGENTS.md`に書く。
 
 ### Pi
 

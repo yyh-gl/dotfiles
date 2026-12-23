@@ -92,8 +92,7 @@
       "Read(~/.zshrc)",
       "Read(~/.claude/skills/**)",
       "Read(~/.claude/agents/**)",
-      "Read(~/.local/share/design-principles/**)",
-      "Edit(~/.local/share/design-principles/**)"
+      "Edit(~/workspaces/github.com/yyh-gl/dotfiles/design-principles-records/**)"
     ],
     "deny": [
       "Bash(git push*)",
