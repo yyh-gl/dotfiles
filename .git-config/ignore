@@ -6,9 +6,8 @@
 .AppleDouble
 .LSOverride
 
-# Icon must end with two \r
-Icon
-
+# Icon must end with \r (the brackets contain a literal CR)
+Icon[]
 
 # Thumbnails
 ._*
