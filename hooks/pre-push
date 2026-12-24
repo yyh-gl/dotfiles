@@ -1,2 +1,20 @@
 #!/usr/bin/env bash
-gitleaks protect -v --redact --staged
+# pushされるコミットをgitleaksでスキャンする。引数と標準入力の形式はgithooks(5)のpre-pushを参照
+set -euo pipefail
+
+remote="$1"
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  # ブランチの削除ではlocal_shaがすべて0になる
+  [[ "$local_sha" =~ ^0+$ ]] && continue
+
+  status=0
+  output="$(gitleaks git -v --redact --no-banner --log-opts="$local_sha --not --remotes=$remote" 2>&1 </dev/null)" || status=$?
+  printf '%s\n' "$output" >&2
+
+  # gitleaksはgitの実行に失敗しても終了コード0で「no leaks found」を返すことがあるため、エラー出力も見る
+  if ((status != 0)) || grep -qE 'ERR|error=' <<<"$output"; then
+    echo "pre-push: gitleaksが秘密情報を検出したか、スキャンに失敗したためpushを中止しました" >&2
+    exit 1
+  fi
+done
