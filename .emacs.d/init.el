@@ -83,7 +83,12 @@
   (define-key key-translation-map "\e[120;5u" (kbd "C-x"))
   (when (eq system-type 'darwin)
     (setq interprogram-paste-function
-          (lambda () (shell-command-to-string "pbpaste")))
+          (lambda ()
+            ;; Return nil when nothing new was copied outside Emacs; otherwise
+            ;; every yank pushes a duplicate onto `kill-ring' and breaks M-y.
+            (let ((text (shell-command-to-string "pbpaste")))
+              (unless (or (string= text "") (equal text (car kill-ring)))
+                text))))
     (setq interprogram-cut-function
           (lambda (text &optional _push)
             (with-temp-buffer
