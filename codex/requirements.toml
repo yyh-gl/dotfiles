@@ -97,6 +97,8 @@ enabled = true
 prefix_rules = [
   # --- forbidden（Claudeのpermissions.deny） ---
   { pattern = [{ token = "git" }, { token = "push" }], decision = "forbidden", justification = "pushは人間が行う" },
+  # .git-config/configのalias（push --force-with-lease）
+  { pattern = [{ token = "git" }, { token = "pf" }], decision = "forbidden", justification = "pushは人間が行う" },
   # gitleaksのpre-commit hookを飛ばさせない。前方一致なので`git commit -m x --no-verify`のような後ろ付きは防げない（Claude側は後ろ付きもdeny）
   { pattern = [{ token = "git" }, { token = "commit" }, { token = "--no-verify" }], decision = "forbidden", justification = "hookを飛ばさない" },
   { pattern = [{ token = "git" }, { token = "commit" }, { token = "-n" }], decision = "forbidden", justification = "hookを飛ばさない" },

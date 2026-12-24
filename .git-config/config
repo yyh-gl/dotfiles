@@ -14,6 +14,7 @@
   df = diff
   gr = grep
   cp = cherry-pick
+  pf = push --force-with-lease
 
 [core]
   editor = emacs
