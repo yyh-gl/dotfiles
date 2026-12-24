@@ -18,7 +18,9 @@
   (setq typescript-ts-mode-indent-offset 2))
 
 ;; js-mode is built-in
-(add-hook 'js-mode-hook #'eglot-ensure)
+;; js-json-mode derives from js-mode, so skip it to avoid starting the TS server for JSON files
+(add-hook 'js-mode-hook
+          (lambda () (unless (derived-mode-p 'js-json-mode) (eglot-ensure))))
 
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
