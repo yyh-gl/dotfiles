@@ -38,6 +38,7 @@ export async function runQuestionsUI(ctx: ExtensionToolContext, questions: Quest
 			let optionIndex = 0;
 			let inputMode = false;
 			let cachedLines: string[] | undefined;
+			let cachedWidth: number | undefined;
 
 			const editorTheme: EditorTheme = {
 				borderColor: (s) => theme.fg("accent", s),
@@ -192,7 +193,8 @@ export async function runQuestionsUI(ctx: ExtensionToolContext, questions: Quest
 			}
 
 			function render(width: number): string[] {
-				if (cachedLines) return cachedLines;
+				// Pi throws if a rendered line is wider than the terminal, so lines cached before a resize must not be reused.
+				if (cachedLines && cachedWidth === width) return cachedLines;
 				const renderWidth = Math.max(1, width);
 				const lines: string[] = [];
 
@@ -305,6 +307,7 @@ export async function runQuestionsUI(ctx: ExtensionToolContext, questions: Quest
 				lines.push(theme.fg("accent", "─".repeat(renderWidth)));
 
 				cachedLines = lines;
+				cachedWidth = width;
 				return lines;
 			}
 
