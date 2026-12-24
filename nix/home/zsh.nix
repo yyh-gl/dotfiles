@@ -106,43 +106,6 @@ in {
       cdls() { \cd "$@" && ls -GF }
 
       # Git
-      # `git push -f`を--force-with-leaseに置き換える（gitのaliasでは組み込みコマンドを上書きできないため関数にする）。
-      # 置き換えるのは短縮形の-fだけ。leaseなしで強制pushしたいときは--forceと書く
-      git() {
-        local -a args
-        local arg flags seen_push
-        while (( $# )); do
-          arg=$1; shift
-          if [[ -z "$seen_push" ]]; then
-            args+=("$arg")
-            case "$arg" in
-              push) seen_push=1 ;;
-              # 値を次の引数に取るグローバルオプション
-              -C|-c|--git-dir|--work-tree|--namespace|--config-env|--attr-source)
-                (( $# )) && { args+=("$1"); shift } ;;
-              -*) ;;
-              *) break ;;
-            esac
-            continue
-          fi
-          case "$arg" in
-            --) args+=("$arg"); break ;;
-            --*) args+=("$arg") ;;
-            -?*)
-              # -fuのようにまとめた指定にも対応する。-o以降は--push-optionの値なので触らない
-              flags=''${arg%%o*}
-              if [[ "$flags" == *f* ]]; then
-                args+=(--force-with-lease)
-                arg="''${flags//f/}''${arg#"$flags"}"
-              fi
-              [[ "$arg" != - ]] && args+=("$arg")
-              [[ "$arg" == *o && "$arg" != *o*o ]] && (( $# )) && { args+=("$1"); shift } ;;
-            *) args+=("$arg") ;;
-          esac
-        done
-        command git "''${args[@]}" "$@"
-      }
-
       gico() {
         local branch
         branch=$(git branch --format='%(refname:short) %(contents:subject)' | fzf +m | awk '{print $1}')
