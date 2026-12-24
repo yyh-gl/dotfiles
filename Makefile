@@ -91,6 +91,10 @@ test-mods: # Test and validate Claude Code mods
 	  if ls $$mod/hooks/*.test.ts >/dev/null 2>&1; then claude plugin test $$mod || exit 1; fi; \
 	done
 
+.PHONY: test-pi
+test-pi: # Test Pi extensions
+	bun test pi/extensions
+
 .PHONY: check-agent-config
 check-agent-config: # Verify Claude/Codex sandbox config parity and other agent-doc invariants
 	bun test scripts/checks/agent-config.test.ts
