@@ -141,9 +141,10 @@ in {
         default_branch=''${default_branch#origin/}
         [[ -z "$default_branch" ]] && default_branch=$(git remote show origin | awk '/HEAD branch/ {print $NF}')
         dest_branch="''${1:-$default_branch}"
-        git switch "$default_branch"
-        git fetch origin
-        git reset --hard "origin/$default_branch"
+        # switchに失敗したまま進むと、今いるブランチをreset --hardしてコミットを失う
+        git switch "$default_branch" || return
+        git fetch origin || return
+        git reset --hard "origin/$default_branch" || return
         gh poi
         git switch "$dest_branch"
       }
