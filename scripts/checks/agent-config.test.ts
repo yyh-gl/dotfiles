@@ -26,7 +26,15 @@ describe("claude/managed-settings.json: sandbox.excludedCommands", () => {
   // どのコマンドを除外しているかの現状を固定する。変更したらCLAUDE.mdの該当理由も見直すこと
   test("matches the documented set of excluded command prefixes", () => {
     expect(new Set(excluded)).toEqual(
-      new Set(["gh *", "docker *", "hunk session *", "./gradlew test *", "rex *"]),
+      new Set([
+        "gh *",
+        "docker *",
+        "hunk session *",
+        "./gradlew test *",
+        "go test *",
+        "APP_ENV=test go test *",
+        "rex *",
+      ]),
     );
   });
 });
