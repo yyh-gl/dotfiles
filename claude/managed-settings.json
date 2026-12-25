@@ -513,6 +513,8 @@
       "docker *",
       "hunk session *",
       "./gradlew test *",
+      "go test *",
+      "APP_ENV=test go test *",
       "rex *"
     ]
   },
