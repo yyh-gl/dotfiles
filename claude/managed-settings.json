@@ -39,6 +39,7 @@
       "Bash(pnpm run test:*)",
       "Bash(git add:*)",
       "Bash(git mv:*)",
+      "Bash(git rm:*)",
       "Bash(git commit*)",
       "Bash(gh pr view:*)",
       "Bash(gh pr list:*)",
@@ -137,7 +138,12 @@
       "Read(~/.config/op/**)"
     ],
     "ask": [
-      "Bash(git rm*)",
+      "Bash(git rm* -f*)",
+      "Bash(git rm* -rf*)",
+      "Bash(git rm* -qf*)",
+      "Bash(git rm* -rqf*)",
+      "Bash(git rm* -qrf*)",
+      "Bash(git rm* --f*)",
       "Bash(gh pr create*)",
       "Bash(gh pr merge*)",
       "Bash(gh pr close*)",
