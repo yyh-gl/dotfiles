@@ -86,6 +86,20 @@ describe("claude/managed-settings.json ⇄ codex/*.toml parity (docs/codex-sandb
     expect(codexWrite).toEqual(claudeWrite);
   });
 
+  // go mod tidyなどはモジュールキャッシュとは別に、GOPATH/pkg/sumdbへチェックサムDBの検証状態を書く
+  test("Go's module cache and checksum database state are both writable", () => {
+    const claudeWrite = claudeSettings.sandbox.filesystem.allowWrite as string[];
+    expect(claudeWrite).toContain("~/go/pkg/mod");
+    expect(claudeWrite).toContain("~/go/pkg/sumdb");
+  });
+
+  // sandbox内ではtrustdを使えず、これがないとGoのモジュール取得がTLS検証で失敗する（docs/claude-settings.md）
+  test("SSL_CERT_FILE points to the macOS CA bundle in both", () => {
+    const bundle = "/etc/ssl/cert.pem";
+    expect(claudeSettings.env).toHaveProperty("SSL_CERT_FILE", bundle);
+    expect(codexManagedConfig.shell_environment_policy).toHaveProperty("set.SSL_CERT_FILE", bundle);
+  });
+
   test("denied credential-reading environment variables are identical", () => {
     type EnvVar = { name: string; mode: string };
     const claudeEnvVars = new Set(

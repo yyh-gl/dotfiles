@@ -11,6 +11,7 @@ Claudeの設定を変えたらCodex側も揃える。対応関係と注意点:
 - `sandbox.credentials.files`・`permissions.deny`の`Read(...)` → `[permissions.filesystem]`の`deny_read`（ワークスペース外にも効く）
 - `sandbox.network.allowedDomains` → `[experimental_network.domains]`（PyPIの`pypi.org`・`files.pythonhosted.org`も含む）。`managed_allowed_domains_only`は、Claudeのallowedが設定間で足し合わされるのに合わせて設定していない
 - `sandbox.credentials.envVars` → `managed_config.toml`の`shell_environment_policy.exclude`。`ignore_default_excludes = false`はKEY・SECRET・TOKENを含む変数も除外する意味があるので削らない
+- `env.SSL_CERT_FILE` → `managed_config.toml`の`shell_environment_policy.set`。Goのモジュール取得をsandbox内で通すための設定で、理由と注意点は`docs/claude-settings.md`を参照
 - `permissions.deny`/`ask`のBash → requirementsの`[rules] prefix_rules`（`forbidden`/`prompt`）。requirementsのrulesは`allow`を書けない
 - `chmod`はClaudeでもCodexでも確認（`ask`/`prompt`）にしている。denyだと作業が止まってユーザーに戻されるため
 - `docker`のaskは、Claudeではサブコマンドの列挙（書き込み・実行系）にしている。Claudeの権限は「deny→ask→allow」の順に評価され具体性は関係ないため、`Bash(docker*)`のような広いaskは`docker ps`等のallowを打ち消してしまう。Codexのpromptも同じサブコマンドを列挙している
@@ -30,5 +31,6 @@ Claudeに揃えられない点（意図的な差分）:
 受け入れているリスク:
 
 - `~/Library/Caches/go-build`・`~/go/pkg/mod`をsandboxから書き込み可能にしている。GOCACHEのエントリはビルド時に再検証されず、改ざんされたオブジェクトがsandbox外のビルドにリンクされうる。キャッシュを共有しないとGoのビルドが毎回フルになるため受け入れている。Gradleは`init.d`・`init.gradle`・`gradle.properties`だけ書き込み禁止にしている
+- `~/go/pkg/sumdb`もsandboxから書き込み可能にしている。置かれるのは署名付きの検証状態だけなので改ざんは署名の検証で分かるが、消されると、`sum.golang.org`が過去と矛盾する記録を返しても検知できなくなる
 - `Edit(hooks/**)`はClaudeのEditツール経由だけをaskにしている。Bashからの書き込みは止めていない（dotfilesで作業する際に`hooks/`を編集できなくなるため）。Codexには対応するaskがない
 - GitHubへのpushは、`.git-config/config`の`pushInsteadOf`でSSHに振り替えている。ghのトークンはキーチェーンにあり`hosts.yml`のdenyでは守れないため、HTTPS pushがcredential helper（`gh auth git-credential`）経由で通らないようにしている。fetchはHTTPSのままで、helperも使えるのでprivate repoも取れる（ClaudeもCodexも同じ）。設定を上書きする`git -c url...`・`GIT_CONFIG*`は、ClaudeもCodexも前方一致のdeny/forbiddenだけで、コマンドを判定するhookはどちらにもない

@@ -12,7 +12,16 @@
 
 `"hunk session *"`も除外している。Hunkのdaemonは`127.0.0.1:47657`でlistenしているが、sandbox内からのloopback接続はseatbeltに拒否される（`nc`が`Operation not permitted`）。sandboxのproxyは`NO_PROXY`にloopbackを含み、そもそもloopback宛を扱わないため、`allowedDomains`等のドメイン許可リストでは開けられない。`allowLocalBinding`は全sandboxedコマンドに全loopbackポート（認証情報入りURLを持つproxyの`52001`を含む）を開くため採用していない。`hunk *`ではなく`hunk session *`に絞っているのは、`hunk session`が`--extension`を受け付けず、extension経由の任意コード実行の経路にならないため。この除外がカバーしない点として、`hunk session reload --source <path>`は任意のディレクトリでレビューコマンドを実行するためsandbox外に出る（read-onlyのgit操作なので影響は小さい）。複数単語のパターン（`hunk session *`）は実機で有効なことを確認済み。ただし除外が効くのは`hunk session list`のような単体コマンドのみで、`hunk session list 2>&1; echo "exit=$?"`のように`;`を付けた複合コマンドはsandbox内で実行され、接続に失敗して「No active Hunk sessions」と誤った結果を返す。原因は公式仕様で、1回の呼び出しに含まれるすべてのコマンドがexcludedCommandsに一致したときだけsandbox外になる（`echo`が一致しないので全体がsandbox内）。ファイルへのリダイレクト・`cd`・`$(...)`を含む呼び出しも丸ごとsandbox内になる。`gh`・`docker`にも同じことが当てはまり、パイプや`$(...)`付きの`gh`は`hosts.yml`を読めず失敗する。ClaudeにHunk・`gh`・`docker`を操作させる際は単体コマンドにする（`claude/CLAUDE.md`に指示がある）。
 
-`"go test *"`も除外している。macOSのsandboxは既定でポートの待ち受け（`network-bind`）とlocalhostへの接続を拒否するため、`httptest.NewServer`を使うテストは`bind: operation not permitted`でpanicする（`GOCACHE`・`GOMODCACHE`の書き込みとモジュール取得先のドメインは許可済みで、これは別の問題）。`allowLocalBinding`を使わない理由は上のHunkと同じ。加えて、Goはモジュール取得時のTLS検証に`trustd`を使うため、キャッシュにないモジュールの取得もsandbox内では失敗しうるが、`enableWeakerNetworkIsolation`は情報の持ち出し経路になりうるため有効にしていない（公式ドキュメントもコマンドの除外を勧めている）。代償として、テストコードは`./gradlew test`と同じくsandboxの制限なしで動く（実行の可否は通常のpermissionsとauto modeの判定に従う）。`go run`・`go build`・`go generate`などは除外していない。環境変数の前置は`go test *`に一致しない（公式ドキュメントに`AWS_PROFILE=`の前置が`aws *`に一致しない例がある）ため、hobigon-golang-api-serverで必要な`APP_ENV=test go test *`も並べている。`make test`のようなmakeターゲットは除外の対象にならない。
+`"go test *"`も除外している。macOSのsandboxは既定でポートの待ち受け（`network-bind`）とlocalhostへの接続を拒否するため、`httptest.NewServer`を使うテストは`bind: operation not permitted`でpanicする（`GOCACHE`・`GOMODCACHE`の書き込みとモジュール取得先のドメインは許可済みで、これは別の問題）。`allowLocalBinding`を使わない理由は上のHunkと同じ。代償として、テストコードは`./gradlew test`と同じくsandboxの制限なしで動く（実行の可否は通常のpermissionsとauto modeの判定に従う）。`go run`・`go build`・`go generate`などは除外していない。環境変数の前置は`go test *`に一致しない（公式ドキュメントに`AWS_PROFILE=`の前置が`aws *`に一致しない例がある）ため、hobigon-golang-api-serverで必要な`APP_ENV=test go test *`も並べている。`make test`のようなmakeターゲットは除外の対象にならない。
+
+`go mod tidy`・`go get`などのモジュール取得は、除外せずにsandbox内で動かしている。失敗の原因は2つあり、両方を解消する必要がある（Go 1.27.4で確認）。
+
+- TLS検証: macOSのGoは証明書の検証に`trustd`を使うが、sandbox内からは使えず`x509: OSStatus -26276`で失敗する。`env.SSL_CERT_FILE`に`/etc/ssl/cert.pem`を指定すると、Go 1.27以降は`trustd`を使わずにこのCAバンドルで検証する（1.26以前のmacOS版は、この変数を見ない）
+- チェックサムDBの状態: Goは`sum.golang.org`の検証状態を`~/go/pkg/mod`ではなく`~/go/pkg/sumdb`に書くため、`allowWrite`に加えている。TLSのほうだけを直すと`open .../sumdb/sum.golang.org/latest: operation not permitted`になる
+
+`go mod *`・`go get *`を`excludedCommands`に入れる案は採らなかった。`GOPROXY`の既定値は`https://proxy.golang.org,direct`なので、sandbox外ではproxyにないモジュールを指定するだけで任意のホストへ直接接続でき、`allowedDomains`の制限が効かなくなる。除外は単体コマンドにしか効かず、`make`経由やCodexでは使えないという理由もある。`enableWeakerNetworkIsolation`（`trustd`への接続を許す）は情報の持ち出し経路になりうるため、`GOSUMDB=off`はチェックサムの検証がなくなるため使わない。
+
+`SSL_CERT_FILE`はClaude Codeが動かすすべてのコマンドに効く（sandbox外の`go test`なども含む）。この変数を見るツールは、キーチェーンだけに登録したCA（社内プロキシの証明書など）を信頼しなくなる。仕事PCでTLSエラーが出たら、まずこれを疑い、そのCAを含むバンドルを指定する。
 
 permissionsは「deny→ask→allow」の順に評価され、ルールの具体性は関係ない。広い`ask`（例: `Bash(docker*)`）は、具体的な`allow`（`docker ps`など）を打ち消してしまう。そのためdockerのaskは、書き込み・実行系サブコマンドの列挙にしている（`*`の前のスペースで`docker rm *`が`docker rmi`に、`docker image *`が`docker images`に一致しないようにしている）。`chmod`はdenyだと作業が止まってユーザーに戻されるため`ask`にしている。
 

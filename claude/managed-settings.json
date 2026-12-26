@@ -4,7 +4,8 @@
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
     "CLAUDE_CODE_NO_FLICKER": "1",
     "CLAUDE_AFK_TIMEOUT_MS": "3600000",
-    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/statusline:~/.claude/mods/prompt-highlight-md"
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/statusline:~/.claude/mods/prompt-highlight-md",
+    "SSL_CERT_FILE": "/etc/ssl/cert.pem"
   },
   "attribution": {
     "commit": "",
@@ -411,6 +412,7 @@
         "~/.gradle",
         "~/Library/Caches/go-build",
         "~/go/pkg/mod",
+        "~/go/pkg/sumdb",
         "~/Library/Caches/golangci-lint",
         "~/.docker/buildx",
         "~/.claude/logs"

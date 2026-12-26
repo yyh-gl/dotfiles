@@ -25,6 +25,7 @@ extends = ":workspace"
 "~/.gradle" = "write"
 "~/Library/Caches/go-build" = "write"
 "~/go/pkg/mod" = "write"
+"~/go/pkg/sumdb" = "write"
 "~/Library/Caches/golangci-lint" = "write"
 "~/.docker/buildx" = "write"
 # Claudeのsandbox.filesystem.denyWrite。GradleのinitスクリプトはIDEからのビルドでも実行される

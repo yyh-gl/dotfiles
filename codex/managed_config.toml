@@ -24,3 +24,7 @@ exclude = [
   "AWS_SESSION_TOKEN",
   "AI_AGENTS_SLACK_WEBHOOK_URL",
 ]
+
+# Claudeのenv.SSL_CERT_FILEと同じ。理由はdocs/claude-settings.mdを参照
+[shell_environment_policy.set]
+SSL_CERT_FILE = "/etc/ssl/cert.pem"
