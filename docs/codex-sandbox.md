@@ -23,6 +23,7 @@ Claudeに揃えられない点（意図的な差分）:
 - `git push`のforbiddenや`gh`・`docker`のpromptは前方一致なので、環境変数の前置（`GH_CONFIG_DIR=x gh ...`など）で迂回できる。Claudeの`Bash(git push*)`も同じ弱点を持ち、実質の防御はsandboxが担う
 - `git commit --no-verify`・`gh auth`などのdeny: Claudeは`Bash(git commit*--no-verify*)`のように後ろに付いた形も止めるが、Codexのforbiddenは前方一致のため`git commit --no-verify`・`git commit -n`の直後形だけを止める
 - `git rm`: Claudeは`-f`・`--force`が付いた形だけを`ask`にし、付かない形は`allow`にしている。Codexのルールは前方一致で、パスや`-r`の後ろに付く`-f`を判定できないため、`git rm`全体を`prompt`のままにしている
+- `gh api`: Claudeは書き込みになりうるオプション（`-X`・`-f`など）が付いた形だけを`ask`にし、GETの形は分類器に任せている。Codexのルールは前方一致で、エンドポイントの後ろに付くオプションを判定できないため、`gh api`全体を`prompt`のままにしている
 - `--dangerously-bypass-approvals-and-sandbox`などは、起動エラーにはならず、警告を出してrequirementsの値に戻される
 - `permissions.allow`の`Edit(...)`（`~/workspaces/github.com/yyh-gl/dotfiles/design-principles-records/**`）: `design-principles`スキル（`claude/skills/design-principles/`）がClaude Code専用で、Codexからはこの保存先を読み書きしないため、Codex側に対応するルールは置いていない。`Edit(...)`のallowはsandboxの書き込み許可にも効くので、`sandbox.filesystem.allowWrite`には書いていない（書くとCodexの`requirements.toml`にも書き込み許可が必要になる）。読み込みはgrepで行い、蒸留は常にdotfilesの作業ディレクトリ内（プロジェクト内）で実行するため、`Read(...)`のallowは置いていない
 
